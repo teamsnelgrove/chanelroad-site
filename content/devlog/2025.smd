@@ -1,0 +1,18 @@
+---
+.title = "Devlog - 2025",
+.date = @date("2025-01-01T00:00:00"),
+.author = "",
+.layout = "devlog.shtml",
+.draft = false,
+---
+[]($section.id('about'))
+## About this Devlog
+
+Updates on the Chanel Road website and neighborhood data projects.
+
+You can [subscribe via RSS]($link.page('devlog').alternative('rss')).
+
+For past entries see the [devlog archive](/devlog/).
+
+## [Site Launch]($section.id("2025-01-01T00:00:00"))
+Initial site launch with neighborhood information, county service contacts, school board links, and GIS data references.

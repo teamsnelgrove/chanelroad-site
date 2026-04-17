@@ -1,0 +1,54 @@
+{
+  description = "chanelroad.org static site";
+
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    zig2nix = {
+      url = "github:Cloudef/zig2nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    zine = {
+      url = "github:trevorriles/zine/fix-nix-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.zig2nix.follows = "zig2nix";
+    };
+  };
+
+  outputs = {
+    nixpkgs,
+    zine,
+    ...
+  }: {
+    packages.x86_64-linux.default = let
+      pkgs = import nixpkgs {system = "x86_64-linux";};
+    in
+      pkgs.stdenv.mkDerivation {
+        name = "chanelroad-site";
+        src = ./.;
+        nativeBuildInputs = [zine.packages.x86_64-linux.zine];
+        buildPhase = ''
+          mkdir -p $out
+          zine release --output $out
+        '';
+        dontInstall = true;
+      };
+
+    packages.x86_64-darwin.default = let
+      pkgs = import nixpkgs {system = "x86_64-darwin";};
+    in
+      pkgs.stdenv.mkDerivation {
+        name = "chanelroad-site";
+        src = ./.;
+        nativeBuildInputs = [
+          (zine.packages.x86_64-darwin.default.overrideAttrs {
+            dontAutoPatchelf = true;
+          })
+        ];
+        buildPhase = ''
+          mkdir -p $out
+          zine release --output $out
+        '';
+        dontInstall = true;
+      };
+  };
+}

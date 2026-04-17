@@ -1,0 +1,15 @@
+<extend template="base.shtml">
+<head id="head">
+</head>
+<main id="main">
+	<h2 :text="$page.title"></h2>
+	<article :html="$page.content()"></article>
+	<section>
+		<h3>Past years</h3>
+		<ul :loop="$page.subpages()">
+			<li>
+				<a href="$loop.it.link()" :text="$loop.it.title"></a>
+			</li>
+		</ul>
+	</section>
+</main>

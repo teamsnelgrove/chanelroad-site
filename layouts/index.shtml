@@ -1,0 +1,6 @@
+<extend template="base.shtml">
+<head id="head">
+</head>
+<main id="main">
+	<article :html="$page.content()"></article>
+</main>

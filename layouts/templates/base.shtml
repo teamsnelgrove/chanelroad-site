@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html data-theme="light">
+	<head id="head">
+		<meta charset="utf-8">
+		<meta name="viewport" content="initial-scale=1">
+		<title :text="$site.title"></title>
+		<link type="text/css" rel="stylesheet" href="$site.asset('pico.classless.min.css').link()">
+		<link type="text/css" rel="stylesheet" href="$site.asset('highlight.css').link()">
+		<super>
+	</head>
+	<body id="body">
+		<header>
+			<!--
+			<h1 :text="$site.title"></h1>
+			-->
+			<nav>
+				<ul>
+					<li><strong>Chanel Road</strong></li>
+				</ul>
+				<ul>
+					<li><a href="$site.page('').link()">Home</a></li>
+					<li><a href="$site.page('about').link()">About</a></li>
+					<li><a href="$site.page('news').link()">News</a></li>
+					<ctx :if="$site.page('devlog').subpages().first?()">
+						<li><a href="$if.link()">Devlog</a></li>
+					</ctx>
+				</ul>
+			</nav>
+		</header>
+		<main id="main">
+			<super>
+		</main>
+		<footer>
+		</footer>
+	</body>
+</html>
