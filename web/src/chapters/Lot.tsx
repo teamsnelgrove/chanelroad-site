@@ -6,6 +6,7 @@ import {Chapter, Facts, Legend} from '../ui';
 
 type LotRow = {
   pin: string; address: string; zoning: string; zoning_label: string; zoning_min_lot_sqft: number | null;
+  zoning_rule: string | null; zoning_rule_url: string | null;
   lot_sqft: number | null; land: number; building: number; total: number; prior_total: number;
   change_pct: number | null; exemption: string; year_built: number | null; style: string | null;
   living_sqft: number | null; bedrooms: number | null;
@@ -140,9 +141,22 @@ function LotFile({pin}: {pin: string}) {
         title="What may be built"
         rows={[
           ['Zoning', <><b>{lot.zoning}</b> · {lot.zoning_label}</>],
-          ['Smallest new lot', lot.zoning_min_lot_sqft ? `${num(lot.zoning_min_lot_sqft)} sq ft` : '—'],
+          ['Smallest new lot', lot.zoning_min_lot_sqft ? (
+            <>
+              {num(lot.zoning_min_lot_sqft)} sq ft
+              {lot.zoning_rule_url && (
+                <a className="block text-sm text-muted-foreground underline" href={lot.zoning_rule_url} target="_blank" rel="noreferrer">
+                  Zoning Ordinance, {lot.zoning_rule}
+                </a>
+              )}
+            </>
+          ) : '—'],
         ]}
-        note={under ? 'This lot is smaller than the zoning minimum for a new lot. It predates the rule or was platted as a cluster.' : undefined}
+        note={
+          under
+            ? "This lot is smaller than that, which is common for older lots. A lot that met the rules when it was recorded, or was recorded before March 1, 1941, doesn't have to meet today's minimum (Zoning Ordinance, Sect. 5100.2.J). Lots in a cluster subdivision can also be smaller."
+            : undefined
+        }
       />
       <Facts
         title="What it's worth, to the tax office"

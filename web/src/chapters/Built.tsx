@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {AreaMap, type MapLayer} from '../AreaMap';
 import {Chart} from '../Chart';
 import {useRows} from '../data';
-import {CONTEXT, RAMP5, SERIES, binIndex, colorColumns} from '../palette';
+import {CONTEXT, MUTED, RAMP5, SERIES, binIndex, colorColumns} from '../palette';
 import {Chapter, Legend, Stat} from '../ui';
 
 // Eras rather than decades: almost everything here went up between 1950
@@ -63,7 +63,7 @@ export function Built() {
                   fy: 'area', fill: 'area', insetLeft: 0.5, insetRight: 0.5, tip: true, channels: {Houses: 'houses'},
                 }),
                 vg.colorDomain(['Chanel Road', 'Surroundings']),
-                vg.colorRange([SERIES[0], '#b0afa9']),
+                vg.colorRange([SERIES[0], MUTED]),
                 vg.fyDomain(['Chanel Road', 'Surroundings']), vg.fyLabel(null),
                 vg.xDomain([1935, 2027]), vg.xTickFormat('d'), vg.xLabel('Year built'), vg.yLabel('% of houses'),
                 vg.width(390), vg.height(260), vg.marginRight(90), vg.style({fontSize: '13px'}),

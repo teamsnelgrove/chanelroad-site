@@ -12,9 +12,9 @@ uv sync                  # install Python dependencies
 
 ## Boundary
 
-Both scripts read `boundary.geojson` — a polygon defining the neighborhood
-boundary. Draw or edit one at [geojson.io](https://geojson.io) and save it
-here.
+`fetch.py`, `build.py` and `generate_map.py` read `boundary.geojson`, a
+polygon defining the neighborhood boundary. Draw or edit one at
+[geojson.io](https://geojson.io) and save it here.
 
 ## Catalog pipeline
 
@@ -61,30 +61,6 @@ Downloads OpenStreetMap data within the boundary and produces:
 ```sh
 uv run generate_map.py
 ```
-
-### `fetch_county.py` — Fairfax County ArcGIS layers
-
-Superseded by `fetch.py` and the catalog pipeline above.
-
-Downloads layers from Fairfax County ArcGIS REST services, clipped to the
-boundary polygon. A layer that fails to fetch is reported and skipped. Default
-layers:
-
-| Output file | Source |
-|---|---|
-| `parcels.geojson` | Parcel boundaries & ownership |
-| `zoning.geojson` | Zoning districts |
-| `floodplain.geojson` | 100-year floodplain |
-| `stormwater.geojson` | Stormwater infrastructure |
-| `development.geojson` | Active development projects |
-| `student_planning_areas.geojson` | FCPS Student Planning Areas |
-
-```sh
-uv run fetch_county.py
-```
-
-Edit the `LAYERS` dict in `fetch_county.py` to add or remove layers. Each
-entry is a full ArcGIS REST layer URL.
 
 ## How the SPA source was found
 
@@ -199,8 +175,8 @@ https://www.fairfaxcounty.gov/mercator/rest/services/OpenData/OpenData_A9/MapSer
 ```
 
 Results are paginated (typically 1000 features per page). Use `resultOffset`
-and `resultRecordCount` to page through large datasets. `fetch_county.py`
-handles this automatically.
+and `resultRecordCount` to page through large datasets. `fetch.py` handles
+this automatically.
 
 ### FCPS Student Planning Areas
 

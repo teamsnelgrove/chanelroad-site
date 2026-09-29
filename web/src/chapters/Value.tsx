@@ -2,7 +2,7 @@ import {useMemo, useState} from 'react';
 import {AreaMap, type MapLayer} from '../AreaMap';
 import {Chart} from '../Chart';
 import {money, pct, useRows} from '../data';
-import {CONTEXT, RAMP5, SERIES, binIndex, colorColumns} from '../palette';
+import {CONTEXT, INK, MUTED, RAMP5, SERIES, binIndex, colorColumns} from '../palette';
 import {Chapter, Choice, Legend, Stat} from '../ui';
 
 type Metric = 'total' | 'change_pct' | 'land_pct';
@@ -87,9 +87,9 @@ export function Value() {
                   x: metric, y: vg.sql`(area = 'Chanel Road')::INT + (hash(pin) % 1000) / 1000.0 * 0.6 - 0.3`,
                   fill: 'area', r: 2.5, fillOpacity: 0.6, tip: true, channels: {Address: 'address'},
                 }),
-                vg.ruleX(vg.from('home'), {x: vg.median(metric), y1: vg.sql`(area = 'Chanel Road')::INT - 0.4`, y2: vg.sql`(area = 'Chanel Road')::INT + 0.4`, stroke: '#0b0b0b', strokeWidth: 2.5}),
+                vg.ruleX(vg.from('home'), {x: vg.median(metric), y1: vg.sql`(area = 'Chanel Road')::INT - 0.4`, y2: vg.sql`(area = 'Chanel Road')::INT + 0.4`, stroke: INK, strokeWidth: 2.5}),
                 vg.colorDomain(['Chanel Road', 'Surroundings']),
-                vg.colorRange([SERIES[0], '#b0afa9']),
+                vg.colorRange([SERIES[0], MUTED]),
                 vg.xDomain(metric === 'total' ? [300e3, 2e6] : metric === 'change_pct' ? [-5, 15] : [20, 70]),
                 vg.yDomain([-0.45, 1.45]), vg.yTicks([0, 1]), vg.yTickFormat((d: number) => (d ? 'Chanel Road' : 'Surroundings')),
                 vg.xLabel(m.axis), vg.yLabel(null), vg.marginLeft(96), vg.width(390), vg.height(210),
@@ -97,7 +97,7 @@ export function Value() {
               )
             }
           />
-          <p className="text-sm text-muted-foreground">Black ticks mark the median. Houses only: condos, churches, schools and common land are left out.</p>
+          <p className="text-sm text-muted-foreground">The tall line in each row marks the median. Houses only: condos, churches, schools and common land are left out.</p>
         </>
       }
       map={
