@@ -26,6 +26,14 @@ map-build: catalog
     set -euo pipefail
     cd web
     npm ci
+    # Mirror the spatial extension for the DuckDB that gis/ writes with, which
+    # must match the one in DuckDB-WASM. src/spatial.ts points DuckDB at
+    # duckdb-ext/v<version>/<platform>/; public/ is copied into dist/ by vite.
+    duckdb=$(sed -n 's/.*"duckdb==\([0-9.]*\)".*/\1/p' ../gis/pyproject.toml)
+    for platform in wasm_eh wasm_mvp; do
+        file=public/duckdb-ext/v$duckdb/$platform/spatial.duckdb_extension.wasm
+        [ -f "$file" ] || curl -fsSL --create-dirs -o "$file" "https://extensions.duckdb.org/v$duckdb/$platform/spatial.duckdb_extension.wasm"
+    done
     npm run build
     # public/db is a dev symlink into gis/dist; ship explicit copies instead.
     rm -rf dist/db && mkdir dist/db
