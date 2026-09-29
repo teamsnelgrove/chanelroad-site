@@ -60,4 +60,5 @@ Every one of these cost time in the first session.
 
 - `agent-browser console` keeps messages from before a reload. Close the session for a clean read. `close --all` also closes every other agent's session, so use `agent-browser --session <name> close`.
 - `click canvas` doesn't reach deck's picking. Use `mouse move x y`, `mouse down`, `mouse up`.
+- To test dark mode, use `agent-browser --session <name> set media dark`, then `reload`. `--color-scheme dark` only applies when a new browser launches.
 - `python -m http.server` doesn't support HTTP Range, and the app needs it to read the database. Use `vite preview` or Caddy.
