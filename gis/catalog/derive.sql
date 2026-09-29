@@ -116,3 +116,49 @@ WITH s AS (
 SELECT plan, level, school, ST_PointOnSurface(ST_Union_Agg(geom)) AS geom
 FROM (FROM s QUALIFY dist <= min(dist) OVER (PARTITION BY plan, level, school) + 0.003)
 GROUP BY ALL;
+
+-- Gas lines. Distances in meters, measured in UTM zone 18N.
+CREATE MACRO utm(g) AS ST_Transform(g, 'EPSG:4326', 'EPSG:32618', always_xy := true);
+
+-- Tie each permit to the parcel at the address it names ("3700 CHANEL RD"),
+-- matched on house number and the first word of the street name. That places
+-- permits VDOT's map leaves unlocated, when the address is in our map area.
+CREATE OR REPLACE TABLE gas_permit AS
+WITH named AS (
+    SELECT g.permit, any_value(p.pin) AS pin, bool_or(p.in_neighborhood) AS in_neighborhood,
+           any_value(ST_PointOnSurface(p.geom)) AS point
+    FROM gas_permit g
+    JOIN parcel p ON split_part(p.address, ' ', 1) = split_part(g.address, ' ', 1)
+                 AND split_part(p.address, ' ', 2) = split_part(g.address, ' ', 2)
+    GROUP BY g.permit
+    HAVING count(*) = 1
+), placed AS (
+    SELECT g.* REPLACE (coalesce(g.geom, n.point) AS geom),
+           n.pin, coalesce(n.in_neighborhood, false) AS in_neighborhood,
+           CASE WHEN g.geom IS NOT NULL THEN 'VDOT map' WHEN n.point IS NOT NULL THEN 'address' END AS located_by
+    FROM gas_permit g LEFT JOIN named n USING (permit)
+)
+SELECT placed.*,
+       -- The browser has no spatial extension, so it can't ask a shape's type.
+       CASE ST_Dimension(placed.geom) WHEN 0 THEN 'point' WHEN 1 THEN 'line' WHEN 2 THEN 'area' END AS shape,
+       round(ST_Distance(utm(placed.geom), utm(n.geom)))::INT AS meters_away
+FROM placed, neighborhood n;
+
+CREATE OR REPLACE TABLE gas_project AS
+SELECT g.*, round(ST_Distance(utm(g.geom), utm(n.geom)))::INT AS meters_away
+FROM gas_project g, neighborhood n;
+
+-- Homes near SAVE work: the parcel a permit names, or any home within 30 m
+-- (about 100 feet) of the work VDOT drew. A permit's drawing is rough, so this
+-- reads "on a street that had work", not "this house got a new line".
+CREATE TABLE lot_gas_permit AS
+WITH g AS (
+    SELECT permit, pin, located_by, geom, utm(geom) AS m FROM gas_permit
+    WHERE is_save AND kind IN ('main', 'services') AND geom IS NOT NULL
+)
+SELECT DISTINCT l.pin, g.permit
+FROM lot l JOIN g
+  ON g.pin = l.pin
+  -- a cheap box test in degrees first; 0.001° is over 80 m here
+  OR (g.located_by = 'VDOT map' AND ST_DWithin(l.geom, g.geom, 0.001) AND ST_DWithin(utm(l.geom), g.m, 30))
+WHERE l.is_home;

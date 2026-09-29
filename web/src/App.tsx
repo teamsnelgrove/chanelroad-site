@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {Built} from './chapters/Built';
 import {Call} from './chapters/Call';
 import {Draw} from './chapters/Draw';
+import {Gas} from './chapters/Gas';
 import {Grids} from './chapters/Grids';
 import {Lot} from './chapters/Lot';
 import {Record} from './chapters/Record';
@@ -18,6 +19,7 @@ const CHAPTERS = [
   ['value', 'Price tag', Value],
   ['built', 'Built', Built],
   ['record', 'Paper trail', Record],
+  ['gas', 'Gas lines', Gas],
   ['call', 'Who to call', Call],
   ['sources', 'Sources', Sources],
 ] as const;

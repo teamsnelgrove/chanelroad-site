@@ -69,3 +69,18 @@ WHERE c.kind = 'precinct' AND c.name <> p.POLLING_PLACE;
 SELECT 'school phone disagrees with FCPS layer', c.name, c.phone, s.PHONE
 FROM district_contact c JOIN raw_schools s ON s.SCHID_3::VARCHAR = c.district_id
 WHERE c.role = 'School' AND replace(c.phone, '-', '') <> s.PHONE::VARCHAR;
+
+-- Gas lines
+SELECT 'gas permits look truncated', count(*) FROM gas_permit HAVING count(*) < 1000;
+
+SELECT 'gas permit number unique', permit FROM gas_permit GROUP BY permit HAVING count(*) > 1;
+
+SELECT 'gas permit parked at the placeholder spot', permit FROM gas_permit WHERE ST_DWithin(geom, ST_Point(-78.0, 38.0), 0.02);
+
+SELECT 'SAVE main job without its footage', permit FROM gas_permit WHERE kind = 'main' AND main_ft IS NULL;
+
+SELECT 'gas project outline invalid', id FROM gas_project WHERE geom IS NULL OR NOT ST_IsValid(geom) OR ST_Dimension(geom) <> 2;
+
+-- The chapter tells this permit's story; if VDOT drops it, the text is stale.
+SELECT 'Chanel Road SAVE permit missing', 947157134 FROM (SELECT 1)
+WHERE NOT EXISTS (SELECT 1 FROM gas_permit WHERE permit = '947-157134' AND in_neighborhood AND main_ft = 605 AND services_replaced = 10);
