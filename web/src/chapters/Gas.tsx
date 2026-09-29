@@ -1,7 +1,7 @@
 import {useMemo, type ReactNode} from 'react';
 import {AreaMap, type MapLayer, type Row} from '../AreaMap';
 import {num, useRows} from '../data';
-import {CONTEXT, SERIES, colorColumns} from '../palette';
+import {CONTEXT, LINE, SERIES, colorColumns} from '../palette';
 import {Chapter, Facts, Legend, Stat} from '../ui';
 
 type Permit = {
@@ -24,9 +24,9 @@ const PERMIT_COLUMNS = `permit, kind, stage, address, main_ft, services_replaced
   strftime(approved, '%B %-d, %Y') AS approved, strftime(starts, '%B %Y') AS starts,
   strftime(ends, '%B %Y') AS ends, meters_away`;
 
-// Other gas permits are mostly short cuts across a road; the palette's light
-// gray vanishes on the basemap at that size.
-const OTHER = '#8a8984';
+// Other gas permits are mostly short cuts across a road; the palette's OTHER
+// gray vanishes on the basemap at that size, so they take the boundary gray.
+const OTHER = LINE;
 
 const SAVE_WORK = `is_save AND kind IN ('main', 'services')`;
 
@@ -49,7 +49,7 @@ function permitTip(r: Row) {
   const at = r.address ? ` at ${titleCase(String(r.address))}` : '';
   return `<b>${save ? 'Pipe replacement (SAVE)' : 'Gas permit'}${at}</b><br>${what}<br>${STAGE_LABEL[String(r.stage)]}${
     r.starts ? `<br>Planned ${r.starts}${r.ends ? ` to ${r.ends}` : ''}` : ''
-  }<br><span style="color:#6f6e69">VDOT permit ${r.permit}</span>`;
+  }<br><span style="color:${LINE}">VDOT permit ${r.permit}</span>`;
 }
 
 function Cite({href, children}: {href: string; children: ReactNode}) {
@@ -275,7 +275,7 @@ export function Gas() {
             <Facts
               title="Whom to call"
               rows={[
-                ['Gas leak', <>Call 911 and 844-927-4427 (<Cite href={SRC.map}>Washington Gas</Cite>)</>],
+                ['Gas leak', <>See the emergency numbers under <a className="underline" href="#call">Who to call</a></>],
                 ['Construction questions', <>Washington Gas, 703-750-5100, Construction@washgas.com (<Cite href={SRC.notice}>notice</Cite>)</>],
                 ['Relighting appliances', <>703-750-1000 (<Cite href={SRC.notice}>notice</Cite>)</>],
                 ['Repaving', <>wgpaving@washgas.com, 703-750-4524 (<Cite href={SRC.restoration}>notice</Cite>)</>],
