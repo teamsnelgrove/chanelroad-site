@@ -41,8 +41,9 @@ then runs the SQL phases in `catalog/` in order:
 | publish | `build.py` | Copy all non-`raw_` tables to the output, geometry as WKB |
 
 Geometry is published as plain WKB blobs. The browser draws WKB directly, so
-DuckDB-WASM never needs the spatial extension; every spatial join happens here
-at build time. `duckdb` is pinned to the version inside the `@sqlrooms/duckdb`
+most pages never load the spatial extension, and the joins every visitor needs
+happen here at build time. Chapters that run spatial SQL live (Draw your own)
+load it on demand; see `web/src/spatial.ts`. `duckdb` is pinned to the version inside the `@sqlrooms/duckdb`
 WASM build (1.4.3) so the browser can open the file.
 
 ## Scripts

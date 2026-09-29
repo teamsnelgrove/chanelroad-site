@@ -15,6 +15,8 @@ export type Row = Record<string, unknown>;
 
 const NEIGHBORHOOD: MapLayer = {id: 'neighborhood', type: 'line', sql: 'SELECT geom FROM neighborhood', color: INK, width: 3};
 
+const NO_OVERLAY: object[] = [];
+
 function layerSpec(l: MapLayer) {
   const base = {'@@type': 'GeoJsonLayer', id: l.id, _sqlroomsBinding: {dataset: l.id}};
   switch (l.type) {
@@ -40,7 +42,16 @@ function layerSpec(l: MapLayer) {
   }
 }
 
-export function AreaMap({layers, onPick, zoom = 15.6}: {layers: MapLayer[]; onPick?: (layer: string, row: Row) => void; zoom?: number}) {
+/** `overlay` takes deck JSON layers with inline `data`, drawn on top without
+ *  a trip through DuckDB. `onMapClick` gets the [longitude, latitude] of any
+ *  click. */
+export function AreaMap({layers, onPick, onMapClick, overlay = NO_OVERLAY, zoom = 15.6}: {
+  layers: MapLayer[];
+  onPick?: (layer: string, row: Row) => void;
+  onMapClick?: (lngLat: [number, number]) => void;
+  overlay?: object[];
+  zoom?: number;
+}) {
   const all = useMemo(() => [...layers, NEIGHBORHOOD], [layers]);
   const tables = useTables(Object.fromEntries(all.map((l) => [l.id, l.sql])));
   const byId = useMemo(() => Object.fromEntries(all.map((l) => [l.id, l])), [all]);
@@ -57,9 +68,9 @@ export function AreaMap({layers, onPick, zoom = 15.6}: {layers: MapLayer[]; onPi
     () => ({
       // A phone shows about half the width; step out so the neighborhood fits.
       initialViewState: {longitude: -77.1737, latitude: 38.8403, zoom: innerWidth < 768 ? zoom - 0.9 : zoom},
-      layers: all.map(layerSpec),
+      layers: [...all.map(layerSpec), ...overlay],
     }),
-    [all, zoom],
+    [all, overlay, zoom],
   );
 
   // sqlrooms feeds GeoJsonLayer binary data, so a pick carries the row index,
@@ -82,7 +93,9 @@ export function AreaMap({layers, onPick, zoom = 15.6}: {layers: MapLayer[]; onPi
       showLegends={false}
       deckProps={{
         controller: true,
+        ...(onMapClick && {getCursor: ({isDragging}: {isDragging: boolean}) => (isDragging ? 'grabbing' : 'crosshair')}),
         onClick: (info: any) => {
+          if (onMapClick && info.coordinate) onMapClick(info.coordinate);
           const hit = rowAt(info);
           if (hit && onPick) onPick(hit[0].id, hit[1]);
         },

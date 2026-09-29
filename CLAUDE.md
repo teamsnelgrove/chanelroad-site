@@ -28,6 +28,7 @@ Every one of these cost time in the first session.
 - `gis/pyproject.toml` pins `duckdb==1.4.3` because `@sqlrooms/duckdb` 0.29 ships DuckDB-WASM 1.32, which is DuckDB 1.4.3. A file written by a newer DuckDB may not open in the browser. Bump both together, and check `SELECT version()` in the browser.
 - `ST_AsWKB` returns the type `WKB_BLOB`, which belongs to the spatial extension. `build.py` casts to plain `BLOB` so the browser can read the column without spatial loaded.
 - `SET search_path` only lasts for one connection, and the WASM connector runs the init query on a different connection from later queries. That's why `store.ts` creates one view per attached table after startup. Don't `USE src` either, because Mosaic writes its cache tables into the default database and the attached file is read-only.
+- `custom_extension_repository` must be an absolute URL. DuckDB fetches extensions from a worker, and a relative path fails with "Invalid URL". A missing file shows up as a signature error, because the dev server answers with index.html.
 - DuckDB-WASM doesn't load ICU, so `strftime` on a `TIMESTAMPTZ` fails in the browser. Publish `DATE` or `TIMESTAMP`.
 - `BIGINT` columns arrive in JS as `bigint`, and `n / 1e6` then throws. `useRows` converts them to numbers. Anything reading Arrow directly must do the same, or cast to `INT`/`DOUBLE` in SQL.
 

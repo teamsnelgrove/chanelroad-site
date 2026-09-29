@@ -9,6 +9,10 @@ import {
   DuckDbSliceState,
 } from '@sqlrooms/duckdb';
 import {createMosaicSlice, MosaicSliceState} from '@sqlrooms/mosaic';
+import ehWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
+import mvpWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url';
+import ehWasm from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
+import mvpWasm from '@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url';
 
 // ?db=chanelroad-2026-09-29 selects a published version; names are
 // restricted so they can't escape the quoted URL below.
@@ -27,6 +31,8 @@ export const {roomStore, useRoomStore} = createRoomStore<RoomState>(
     ...createBaseRoomSlice()(set, get, store),
     ...createDuckDbSlice({
       connector: createWasmDuckDbConnector({
+        // DuckDB itself ships in the build instead of coming from jsDelivr.
+        bundles: {mvp: {mainModule: mvpWasm, mainWorker: mvpWorker}, eh: {mainModule: ehWasm, mainWorker: ehWorker}},
         initializationQuery: `ATTACH '${dbUrl()}' AS src (READ_ONLY)`,
       }),
     })(set, get, store),

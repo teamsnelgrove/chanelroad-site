@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {Built} from './chapters/Built';
 import {Call} from './chapters/Call';
+import {Draw} from './chapters/Draw';
 import {Grids} from './chapters/Grids';
 import {Lot} from './chapters/Lot';
 import {Record} from './chapters/Record';
@@ -11,6 +12,7 @@ import {useRoomStore} from './store';
 const CHAPTERS = [
   ['lot', 'Your lot', Lot],
   ['maps', 'Ten maps', Grids],
+  ['draw', 'Draw your own', Draw],
   ['value', 'Price tag', Value],
   ['built', 'Built', Built],
   ['record', 'Paper trail', Record],
