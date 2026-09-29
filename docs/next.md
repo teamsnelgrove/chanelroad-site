@@ -5,6 +5,21 @@ proof-of-concept views.
 
 ## 1. Load the spatial extension in the browser
 
+**Done (branch `next/spatial`).**
+
+- `web/src/spatial.ts`: `useSpatial()` runs `LOAD spatial` once, the first time a chapter asks for it, and returns `loading`, `ready` or `failed`. The only caller is the Draw chapter. The other chapters never load it; checked with `duckdb_extensions()` after a fresh load of `#maps`.
+- Mirror: `just map-build` downloads `spatial.duckdb_extension.wasm` for `wasm_eh` and `wasm_mvp` into `web/public/duckdb-ext/v<version>/<platform>/` (gitignored, cached between builds). The version comes from the `duckdb==` pin in `gis/pyproject.toml`, and Vite copies the files into `dist/`. In a production build, the app sets `SET GLOBAL custom_extension_repository` to `<page url>/duckdb-ext`. It has to be an absolute URL because DuckDB fetches from a worker; a relative path fails with "Invalid URL". Dev still fetches from extensions.duckdb.org. Verified against `vite preview`: with the mirror removed, the error names `http://localhost:5182/duckdb-ext/v1.4.3/wasm_eh/...`, and with it in place the page makes no requests off-site except map tiles.
+- The DuckDB-WASM bundles are mirrored too: `store.ts` passes `bundles` (Vite `?url` imports of the mvp/eh `.wasm` and worker files) to `createWasmDuckDbConnector`, so jsDelivr is out of the picture in both dev and production. `@duckdb/duckdb-wasm` is now a direct dependency pinned to 1.32.0, the same version `@sqlrooms/duckdb` resolves to. Keep them equal when upgrading.
+- The catalog format is unchanged. Queries call `ST_GeomFromWKB(geom)`.
+- "Draw your own" chapter (`chapters/Draw.tsx`): tap to add corners, with Undo and Start over. Once there are three corners, the chapter lists every district map with how many ways it splits the homes inside the resident's line, next to the split of the line used on the other pages (`district_piece`). The chosen map's pieces are colored inside the drawn shape. A home counts where its lot's inside point falls, the same rule as `parcel_district`. The recompute query takes about 10 ms.
+
+Left:
+- Caddy should serve `duckdb-ext/**/*.wasm` and `assets/*.wasm` precompressed (`.br`/`.gz` next to the file) as `application/wasm`. Nothing generates the compressed copies yet.
+- The mirror now adds about 47 MB of extension files to each deploy, plus about 74 MB of DuckDB bundles (mvp and eh). Visitors download only one of each.
+- The drawing is lost on reload. It could live in the URL hash so a resident can share it.
+
+Original notes:
+
 The first session did every spatial join at build time, in `derive.sql`, and
 shipped only the results. The browser never needed DuckDB's spatial extension,
 which removed one download and one outside dependency. It also means the app
