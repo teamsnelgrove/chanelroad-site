@@ -5,13 +5,14 @@ Readers are residents, mostly older, not GIS people. Write every label for them.
 
 - `gis/` fetches public sources and builds `gis/dist/chanelroad.duckdb` (see `gis/README.md`).
 - `web/` is a React + sqlrooms app that opens that file in DuckDB-WASM.
-- `content/`, `layouts/`, `zine.ziggy` are the old zine site. See `docs/next.md` before touching it.
+- `deploy/Caddyfile` serves `web/dist` at the root of chanelroad.org. The old zine site (`content/`, `layouts/`, `zine.ziggy`) is only in git history.
 
 ```sh
 just fetch        # network: refresh gis/raw/
 just catalog      # rebuild the DuckDB file (about 1 s)
 just map-serve    # dev server; web/public/db symlinks to gis/dist
 just map-build    # web/dist with a dated copy of the catalog
+just map-deploy   # rsync web/dist to zoro:/srv/html/chanelroad/
 ```
 
 In a dev build, `window.roomStore` is exposed. From the browser console (or
@@ -50,10 +51,11 @@ Every one of these cost time in the first session.
 - Before any claim like "this map splits the neighborhood", count homes, not lots. The school maps looked like a split until the one "lot" in Mason Crest turned out to be outlot A with no house.
 - `boundary.geojson` is hand-drawn and loose, so clipping districts to it produces slivers. `district_piece` keeps only pieces that hold at least one lot.
 - ArcGIS `/query` with a long `IN (...)` list returns 404 over GET. `fetch.py` POSTs.
+- Contacts (`district_contact`, `county_contact` in `patch.sql`) are typed by hand from the page in `source_url`. Assertions compare supervisor name and phone, polling place, and school phones with the county layers, so a refetch after an election fails the build. The School Board member and the countywide numbers have no layer to check against; re-check them by hand and bump `checked_on`.
 - Some county district and filing polygons are invalid (self-intersecting). `derive.sql` wraps them in `ST_MakeValid` before `ST_Intersection` and `ST_Intersects`.
 
 ### Browser testing with agent-browser
 
-- `agent-browser console` keeps messages from before a reload. Run `agent-browser close --all` for a clean read.
+- `agent-browser console` keeps messages from before a reload. Close the session for a clean read. `close --all` also closes every other agent's session, so use `agent-browser --session <name> close`.
 - `click canvas` doesn't reach deck's picking. Use `mouse move x y`, `mouse down`, `mouse up`.
 - `python -m http.server` doesn't support HTTP Range, and the app needs it to read the database. Use `vite preview` or Caddy.

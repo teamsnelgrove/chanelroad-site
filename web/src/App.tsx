@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {Built} from './chapters/Built';
+import {Call} from './chapters/Call';
 import {Grids} from './chapters/Grids';
 import {Lot} from './chapters/Lot';
 import {Record} from './chapters/Record';
@@ -13,6 +14,7 @@ const CHAPTERS = [
   ['value', 'Price tag', Value],
   ['built', 'Built', Built],
   ['record', 'Paper trail', Record],
+  ['call', 'Who to call', Call],
   ['sources', 'Sources', Sources],
 ] as const;
 type Id = (typeof CHAPTERS)[number][0];
@@ -47,7 +49,7 @@ export function App() {
               aria-current={c === id ? 'page' : undefined}
               className={`rounded-md px-3 py-1.5 text-[15px] ${c === id ? 'bg-muted font-semibold' : 'text-muted-foreground hover:text-foreground'}`}
             >
-              {c === 'sources' ? label : `${i + 1}. ${label}`}
+              {c === 'sources' || c === 'call' ? label : `${i + 1}. ${label}`}
             </a>
           ))}
         </nav>

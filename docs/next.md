@@ -36,27 +36,30 @@ Watch for the extension version drifting from the DuckDB-WASM version when sqlro
 
 ## 2. Replace the zine site with the app
 
-The zine site is 139 lines of content: a list of county phone numbers and
-links, one devlog entry from 2025, and an empty news page. Keeping it means a
-second toolchain (Zig + zine), a second deploy that runs `rsync --delete` over
-the web root, and two visual styles.
+Done in the repo on 2026-09-29. The server hasn't been switched yet; see the
+cutover steps below.
 
-I'd replace it:
+- The zine files (`content/`, `layouts/`, `assets/`, `zine.ziggy`), the `build`/`deploy` recipes and the `/public/` ignore rule are gone. Git history keeps them. News and the devlog were dropped.
+- The reference list is now data in `patch.sql`. `district_contact` is keyed by district (supervisor, School Board member, polling place, the six schools the area touches). The "Your lot" page reads it through `parcel_district` under "Who answers for it". `county_contact` holds the countywide numbers, and the new "Who to call" chapter (`#call`) shows them.
+- Every row carries a `source_url` and `checked_on`. All numbers were checked against official pages on 2026-09-29. Three entries in the old zine list were wrong: Fairfax County has no 311 line (it's 703-FAIRFAX, 703-324-7329); the FCPS main number is 571-423-3000, not 571-423-1000; and sewer belongs to the county (703-323-1211), not Fairfax Water.
+- `assertions.sql` fails the build if a neighborhood home's supervisor, precinct or school has no contact row, or if a hand-typed supervisor name or phone, polling place, or school phone no longer matches the county layer. The School Board member and the countywide numbers have nothing to check against, so re-check those by hand now and then.
+- `deploy/Caddyfile` is the site block. It was tested locally with Caddy 2.11: Range requests on `.duckdb` return 206 and aren't compressed, JS is gzipped, and `.wasm` goes out as `application/wasm`, with a `.wasm.gz` sent in its place when one exists.
+- `just map-deploy` now rsyncs to `/srv/html/chanelroad/`.
 
-- Serve the app at the root of chanelroad.org. Point Caddy at `/srv/html/chanelroad-map/` (or rename that to `/srv/html/chanelroad/`) and drop the zine `build`/`deploy` recipes.
-- Turn the reference list into data. Put the contacts in a `patch.sql` table keyed by district (supervisor office, school, polling place, county services). Then the "Your lot" page can say "your supervisor is Andres Jimenez (Mason District); you vote at Parish Hall, Saint Albans Church". That's the reference material, fetched through the same GIS joins as everything else. The countywide numbers (police non-emergency, 311, utilities) become a plain "Who to call" chapter.
-- Drop news and the devlog until there's something to post. If they come back, a Markdown folder rendered by the app is enough. RSS for one entry isn't worth a static site generator.
-- Keep the zine files in git history. Delete `content/`, `layouts/`, `assets/` and `zine.ziggy` in the same commit that switches Caddy, so there's never a moment with two sites.
+### Cutover on zoro (manual, not done)
 
-If you want to keep the zine site for a while, the other option is app at `/`,
-zine at `/reference/`. That needs zine built with that path prefix, and the two
-deploys merged into one `rsync` so neither `--delete` wipes the other.
+1. `ssh zoro` and back up the current site: `sudo cp -a /srv/html/chanelroad /srv/html/chanelroad.zine-bak`.
+2. Keep the published catalogs. If `/srv/html/chanelroad-map/db/` exists, copy it: `rsync -a /srv/html/chanelroad-map/db/ /srv/html/chanelroad/db/`.
+3. From the repo: `just map-deploy`. Its `--delete-after` clears out the zine files and leaves `db/` alone.
+4. Replace the chanelroad.org block in zoro's Caddyfile with `deploy/Caddyfile` (paste it or `import` it), then `caddy validate` and `sudo systemctl reload caddy`.
+5. Check it: open https://chanelroad.org/#lot, pick an address, and confirm "Who answers for it" fills in. `curl -sI -H 'Range: bytes=0-99' https://chanelroad.org/db/chanelroad.duckdb` should return `206` with no `Content-Encoding`.
+6. If `chanelroad-map` had its own site block or subdomain, redirect it to chanelroad.org or remove it. Delete `/srv/html/chanelroad-map` and the backup once the new site has run for a while.
 
 ## 3. Smaller follow-ups
 
 - Check the minimum lot sizes in `patch.sql` (R-1 36,000, R-2 18,000, R-3 10,500, R-4 8,400 sq ft) against the Zoning Ordinance. They came from memory, and "smaller than the zoning minimum" is a claim a neighbor may repeat.
 - Show an error when the database fails to load. A bad `?db=` name currently sits on "Loading…" forever.
-- Add a Caddy site block for the app. Don't put the `.duckdb` files behind `encode`; the browser reads them with Range requests. Serve `.wasm` as `application/wasm`.
+- ~~Add a Caddy site block for the app.~~ Done: `deploy/Caddyfile` (see section 2).
 - Dark mode. The palette in `palette.ts` is the light-mode set only.
 - Remove `gis/fetch_county.py`, which `fetch.py` replaced.
 - The FCPS boundary-review scenarios (see `gis/README.md`) would make a strong chapter: the current school pyramid next to the proposed one, lot by lot.

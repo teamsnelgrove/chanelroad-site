@@ -32,3 +32,48 @@ INSERT INTO zoning_code VALUES
 -- Source data is mostly SHOUTING; "BEECH TREE MANOR" → "Beech Tree Manor".
 CREATE MACRO initcap(s) AS
     array_to_string(list_transform(string_split(lower(s), ' '), w -> upper(w[1]) || w[2:]), ' ');
+
+-- Who answers for each district a lot falls in. Typed by hand from the page
+-- in source_url on checked_on. Where a GIS layer also publishes the name,
+-- phone or polling place, assertions.sql checks the two still agree, so a
+-- refetch after an election or a move fails the build instead of going stale.
+-- School Board districts are the supervisor districts, so the School Board
+-- member hangs off the supervisor district too.
+CREATE TABLE district_contact (
+    kind VARCHAR, district_id VARCHAR, role VARCHAR,
+    name VARCHAR NOT NULL, address VARCHAR, phone VARCHAR, url VARCHAR,
+    source_url VARCHAR NOT NULL, checked_on DATE NOT NULL,
+    PRIMARY KEY (kind, district_id, role));
+INSERT INTO district_contact VALUES
+    ('supervisor', 'MASON', 'Supervisor', 'Andres F. Jimenez', 'Mason Governmental Center, 6507 Columbia Pike, Annandale, VA 22003', '703-256-7717', 'https://www.fairfaxcounty.gov/mason/', 'https://www.fairfaxcounty.gov/mason/', '2026-09-29'),
+    ('supervisor', 'MASON', 'School Board member', 'Ricardy Anderson', NULL, '571-423-1083', 'https://www.fcps.edu/staff/ricardy-anderson', 'https://www.fcps.edu/staff/ricardy-anderson', '2026-09-29'),
+    ('precinct', '513', 'Polling place', 'Parish Hall, Saint Albans Church', '6800 Columbia Pike, Annandale, VA 22003', NULL, 'https://www.fairfaxcounty.gov/elections/election-day', 'https://www.fairfaxcounty.gov/elections/sites/elections/files/Assets/Documents/PDF/6_PrecinctLocator_Rev_07222025.pdf', '2026-09-29'),
+    ('es', '456', 'School', 'Belvedere Elementary', '6540 Columbia Pike, Falls Church, VA 22041', '703-916-6800', 'https://belvederees.fcps.edu/', 'https://belvederees.fcps.edu/', '2026-09-29'),
+    ('es', '453', 'School', 'Mason Crest Elementary', '3705 Crest Drive, Annandale, VA 22003', '571-226-2600', 'https://masoncrestes.fcps.edu/', 'https://masoncrestes.fcps.edu/', '2026-09-29'),
+    ('ms', '101', 'School', 'Glasgow Middle', '4101 Fairfax Parkway, Alexandria, VA 22312', '703-813-8700', 'https://glasgowms.fcps.edu/', 'https://glasgowms.fcps.edu/', '2026-09-29'),
+    ('ms', '141', 'School', 'Poe Middle', '7000 Cindy Lane, Annandale, VA 22003', '703-813-3800', 'https://poems.fcps.edu/', 'https://poems.fcps.edu/', '2026-09-29'),
+    ('hs', '100', 'School', 'Justice High', '3301 Peace Valley Lane, Falls Church, VA 22044', '703-824-3900', 'https://justicehs.fcps.edu/', 'https://justicehs.fcps.edu/', '2026-09-29'),
+    ('hs', '90',  'School', 'Falls Church High', '7521 Jaguar Trail, Falls Church, VA 22042', '703-207-4000', 'https://fallschurchhs.fcps.edu/', 'https://fallschurchhs.fcps.edu/', '2026-09-29');
+
+-- Countywide numbers for the "Who to call" chapter, in reading order.
+CREATE TABLE county_contact (
+    seq INTEGER PRIMARY KEY, heading VARCHAR NOT NULL, name VARCHAR NOT NULL,
+    phone VARCHAR NOT NULL, hours VARCHAR, for_what VARCHAR NOT NULL, url VARCHAR,
+    source_url VARCHAR NOT NULL, checked_on DATE NOT NULL);
+INSERT INTO county_contact VALUES
+    (1,  'Emergencies', 'Police, fire, ambulance', '911', '24 hours', 'Anything dangerous happening now. You can also text 911.', NULL, 'https://www.fairfaxcounty.gov/topics/contact/hotlines-and-emergency-numbers', '2026-09-29'),
+    (2,  'Emergencies', 'Washington Gas, emergency line', '844-927-4427', '24 hours', 'If you smell gas, leave the house first. From outside, call 911, then this number and press 1.', 'https://www.washingtongas.com/get-assistance/contact', 'https://www.washingtongas.com/get-assistance/contact', '2026-09-29'),
+    (3,  'Emergencies', 'Dominion Energy, outages', '866-366-4357', '24 hours', 'Power out, or a wire down. Stay at least 30 feet from a downed line.', 'https://www.dominionenergy.com/virginia/report-outage-or-emergency', 'https://www.dominionenergy.com/virginia/report-outage-or-emergency', '2026-09-29'),
+    (4,  'Emergencies', 'Fairfax Water, after hours', '703-698-5613', 'Nights and weekends', 'A water main break or no water.', 'https://www.fairfaxwater.org/', 'https://www.fairfaxcounty.gov/emergency/readyfairfax/emergencycontacts', '2026-09-29'),
+    (5,  'Emergencies', 'County sewer and storm line', '703-323-1211', '24 hours', 'Sewage backing up, a broken sewer line, or flooding from a storm drain after hours. Call the county before a plumber.', 'https://www.fairfaxcounty.gov/publicworks/wastewater', 'https://www.fairfaxcounty.gov/publicworks/wastewater', '2026-09-29'),
+    (6,  'Police and animals', 'Police non-emergency', '703-691-2131', '24 hours', 'Noise, a dispute with a neighbor, a fender-bender with no one hurt, dumped trash, a loose, hurt or sick animal, or following up on a report.', 'https://www.fairfaxcounty.gov/911/calling-non-emergency', 'https://www.fairfaxcounty.gov/911/calling-non-emergency', '2026-09-29'),
+    (7,  'The county', '703-FAIRFAX', '703-324-7329', 'Weekdays 8 a.m. to 4:30 p.m.', 'Any question about a county service. Fairfax County has no 311 line; this is the number to call instead.', 'https://www.fairfaxcounty.gov/topics/contact-us', 'https://www.fairfaxcounty.gov/topics/contact-us', '2026-09-29'),
+    (8,  'The county', 'Code Compliance', '703-324-1300', 'Mon–Thu 8 a.m. to 4 p.m., Fri 9:15 a.m. to 4 p.m.', 'Overgrown or junk-filled yards, too many people living in a house, building without a permit.', 'https://www.fairfaxcounty.gov/code/how-report-violation-dcc', 'https://www.fairfaxcounty.gov/code/how-report-violation-dcc', '2026-09-29'),
+    (9,  'The county', 'Stormwater Management', '703-877-2800', 'Weekdays 7:30 a.m. to 4 p.m.', 'A clogged storm drain, a washed-out ditch, or finding out who maintains a drain.', 'https://www.fairfaxcounty.gov/publicworks/stormwater', 'https://www.fairfaxcounty.gov/publicworks/stormwater/faqs', '2026-09-29'),
+    (10, 'The county', 'Trash and recycling', '703-324-5230', 'Weekdays 8 a.m. to 4:30 p.m.', 'County trash and recycling questions. If a private company collects your trash, call them first.', 'https://www.fairfaxcounty.gov/publicworks/recycling-trash/residents', 'https://www.fairfaxcounty.gov/publicworks/recycling-trash/residents', '2026-09-29'),
+    (11, 'The county', 'Office of Elections', '703-222-0776', 'Weekdays 8 a.m. to 4:30 p.m.', 'Registering to vote, voting by mail, or checking where you vote.', 'https://www.fairfaxcounty.gov/elections/', 'https://www.fairfaxcounty.gov/elections/about-us', '2026-09-29'),
+    (12, 'Water and roads', 'Fairfax Water', '703-698-5800', 'Business hours', 'Water bills and water service. Sewer is the county, not Fairfax Water.', 'https://www.fairfaxwater.org/', 'https://www.fairfaxcounty.gov/emergency/readyfairfax/emergencycontacts', '2026-09-29'),
+    (13, 'Water and roads', 'VDOT', '800-367-7623', '24 hours', 'Potholes, a tree across the road, snow plowing, a broken sign. In Fairfax County the state, not the county, maintains public streets.', 'https://my.vdot.virginia.gov/', 'https://www.vdot.virginia.gov/contact/', '2026-09-29'),
+    (14, 'Schools', 'FCPS, general information', '571-423-3000', NULL, 'Any question about the school system.', 'https://www.fcps.edu/about-fcps/contact-us', 'https://www.fcps.edu/about-fcps/contact-us', '2026-09-29'),
+    (15, 'Schools', 'FCPS boundary questions', '571-423-2320', NULL, 'Which school an address is assigned to, and the boundary review.', 'https://www.fcps.edu/about-fcps/contact-us', 'https://www.fcps.edu/about-fcps/contact-us', '2026-09-29'),
+    (16, 'Schools', 'FCPS bus transportation', '703-446-2000', NULL, 'Bus stops, routes and late buses.', 'https://www.fcps.edu/about-fcps/contact-us', 'https://www.fcps.edu/about-fcps/contact-us', '2026-09-29');

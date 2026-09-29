@@ -11,6 +11,15 @@ type LotRow = {
   living_sqft: number | null; bedrooms: number | null;
 };
 type GridRow = {label: string; agency: string; decides: string; name: string; detail: string};
+type ContactRow = {role: string; kind_label: string; district: string; name: string; address: string | null; phone: string | null; url: string | null};
+
+/** How the "Who answers for it" rows read, by role. */
+const ROLE_LABEL: Record<string, (c: ContactRow) => string> = {
+  Supervisor: () => 'Your supervisor',
+  'School Board member': () => 'Your School Board member',
+  'Polling place': () => 'You vote at',
+  School: (c) => c.kind_label,
+};
 
 const title = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -86,6 +95,14 @@ function LotFile({pin}: {pin: string}) {
     JOIN district_kind k ON k.kind = pd.kind
     WHERE pd.pin = ${q(pin)}
     ORDER BY k.agency, k.label`);
+  const contacts = useRows<ContactRow>(`
+    SELECT c.role, k.label AS kind_label, d.name AS district, c.name, c.address, c.phone, c.url
+    FROM parcel_district pd
+    JOIN district_contact c ON c.kind = pd.kind AND c.district_id = pd.district_id
+    JOIN district d ON d.kind = pd.kind AND d.id = pd.district_id
+    JOIN district_kind k ON k.kind = pd.kind
+    WHERE pd.pin = ${q(pin)}
+    ORDER BY list_position(['supervisor', 'precinct', 'es', 'ms', 'hs'], pd.kind), c.role DESC`);
   const water = useRows<{kind: string; pct_of_lot: number}>(`SELECT kind, pct_of_lot::INT AS pct_of_lot FROM lot_water WHERE pin = ${q(pin)}`);
   const filings = useRows<{n: number; first: string; last: string}>(`
     SELECT count(DISTINCT id)::INT AS n, min(year(submitted))::VARCHAR AS first, max(year(submitted))::VARCHAR AS last
@@ -103,6 +120,22 @@ function LotFile({pin}: {pin: string}) {
           ['Lot size', lot.lot_sqft ? `${num(lot.lot_sqft)} sq ft` : '—'],
         ]}
       />
+      {!!contacts?.length && (
+        <Facts
+          title="Who answers for it"
+          rows={contacts.map((c) => [
+            ROLE_LABEL[c.role]?.(c) ?? c.role,
+            <>
+              {c.url ? <a className="underline" href={c.url} target="_blank" rel="noreferrer">{c.name}</a> : c.name}
+              <div className="text-sm text-muted-foreground">
+                {[c.role === 'School' ? null : c.district, c.address].filter(Boolean).join(' · ')}
+              </div>
+              {c.phone && <a className="text-[15px] tabular-nums" href={`tel:${c.phone}`}>{c.phone}</a>}
+            </>,
+          ])}
+          note={<>Other numbers are under <a className="underline" href="#call">Who to call</a>.</>}
+        />
+      )}
       <Facts
         title="What may be built"
         rows={[

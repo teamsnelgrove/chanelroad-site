@@ -1,13 +1,6 @@
 default:
     @just --list
 
-build:
-    rm -rf public
-    zine release
-
-deploy: build
-    rsync -avz --delete public/ peter@zoro:/srv/html/chanelroad/
-
 # Download raw GIS sources into gis/raw/ (the only step that hits the network).
 fetch *sources:
     cd gis && uv run fetch.py {{sources}}
@@ -37,5 +30,5 @@ map-build: catalog
 # Build and rsync the map app to zoro. db/ is never deleted from, so every
 # published catalog stays reachable at ?db=chanelroad-<date>.
 map-deploy: map-build
-    rsync -avz --delete-after --exclude db/ web/dist/ peter@zoro:/srv/html/chanelroad-map/
-    rsync -avz web/dist/db/ peter@zoro:/srv/html/chanelroad-map/db/
+    rsync -avz --delete-after --exclude db/ web/dist/ peter@zoro:/srv/html/chanelroad/
+    rsync -avz web/dist/db/ peter@zoro:/srv/html/chanelroad/db/
