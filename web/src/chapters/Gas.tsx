@@ -72,6 +72,7 @@ const SRC = {
   lups: 'https://vdotgisportal.vdot.virginia.gov/portalx/apps/webappviewer/index.html?id=0beffbbe69f443d187d123814e815395',
   scc: 'https://www.scc.virginia.gov/about-the-scc/contact-us/',
   abandon: 'https://www.washingtongas.com/services/current-customers/service-abandonments',
+  save4: 'https://www.scc.virginia.gov/docketsearch/DOCS/89g101%21.PDF',
 };
 
 export function Gas() {
@@ -226,9 +227,16 @@ export function Gas() {
               system safer or more reliable and reduces, or could reduce, greenhouse gas emissions.
             </p>
             <p>
+              Washington Gas's first plan was approved in 2011. The current one, "SAVE 4," was approved on
+              November 25, 2025 (<Cite href={SRC.save4}>SCC case PUR-2025-00124</Cite>). It allows up to $700
+              million of pipe replacement from 2026 through 2028.
+            </p>
+            <p>
               <b>Who pays.</b> Every Washington Gas customer, through a <Cite href={SRC.tariff}>SAVE Rider</Cite>{' '}
               (tariff section 34) that the company recalculates each year. It sits inside "All Applicable Riders"
               on your bill. In <Cite href={SRC.rider}>September 2026</Cite> it was 3.09 cents per therm for homes.
+              When it approved SAVE 4, the Commission put the 2026 cost for a typical Northern Virginia household at
+              about $1.74 a month (<Cite href={SRC.save4}>final order</Cite>).
             </p>
             <p>
               <b>What the company does.</b> It says it will <Cite href={SRC.process}>mail the account holder</Cite> before
