@@ -243,7 +243,60 @@ building footprints, and administrative boundaries.
 
 ### Utilities
 
-Dominion Energy and Washington Gas do not publish downloadable GIS data.
+Dominion Energy and Washington Gas do not publish downloadable GIS data of
+their networks. Washington Gas's pipe replacement work is public, though; see
+[Washington Gas pipe replacement](#washington-gas-pipe-replacement-save).
 
 - **Dominion** has an interactive [service area locator](https://www.dominionenergy.com/economic-development/virginia/service-area-locator) and an [EV capacity map](https://www.dominionenergy.com/about/delivering-energy/electric-projects/ev-capacity-map) showing distribution lines.
 - **PHMSA** has a [pipeline viewer](https://pvnpms.phmsa.dot.gov/PublicViewer/) for gas transmission lines (view-only; downloads require a government account).
+
+### Washington Gas pipe replacement (SAVE)
+
+Two sources, fetched whole rather than by bounding box so any neighborhood in
+Washington Gas territory can find its own work:
+
+| Raw file | Source | What it holds |
+|---|---|---|
+| `wgl_activity.json` | `https://activitymaps.washingtongas.com/api/MapsAPI/mapdata` | Washington Gas's project map: DC, MD and VA projects scheduled or under way, with outlines, streets, status and estimated dates. About 50 rows. |
+| `gas_permit_{points,lines,polygons}.geojson` | `https://vdotgisportal.vdot.virginia.gov/env/rest/services/LUPS_LU_PROD/LUPS_Permit_View/FeatureServer/{0,1,2}` | Every VDOT land use permit held by Washington Gas statewide, `CUSTOMER_NAME LIKE 'Washington Gas%'`. About 1,700 permits, 2024 on. |
+
+Caveats, all handled in `unpack.sql` / `derive.sql`:
+
+- **The project map forgets.** Finished projects drop off it, and nobody
+  archives it (the Wayback Machine has no copy of the API). `raw/` is
+  gitignored, so each `just fetch` overwrites the last snapshot. The VDOT
+  permits are the history: Chanel Road's 2025 job is only there.
+- **Permit dates come in three formats** (`8/6/2025 4:00:00 AM`,
+  `06/02/2025 00:00:00`, spreadsheet day numbers like `45887`). The
+  `lups_date` macro reads all three.
+- **Some permits are drawn in the wrong place.** About 35 Fairfax permits sit
+  on one point in Louisa County (-78.0, 38.0), including Chanel Road's. Those
+  get no geometry, then `derive.sql` places a permit at the parcel matching the
+  address in its description (`... AT 3700 CHANEL RD`) when that parcel is in
+  our map area. Search by description, not by envelope, when looking for a
+  street's permits.
+- **SAVE jobs describe themselves in text**: `VA SAVE-INSTALL & ABANDON 1144'
+  OF 2" PLASTIC MAIN, REPLACE 10 GAS SERVICES ...`. `gas_permit.main_ft`,
+  `services_replaced` and `address` are parsed from it. The "customer affected
+  list" the permits mention is an attachment VDOT doesn't publish.
+- `AGENTNAME` (the contractor filing for the permittee) is empty on every
+  Washington Gas permit, so the permits don't name contractors.
+
+How they were found:
+
+1. The [VA SAVE page](https://www.washingtongas.com/safety-education/safety/pipe-replacement-projects/va-save)
+   links an "Interactive Project Map", `activitymaps.washingtongas.com`.
+2. `web-requests` on that app shows a Google Maps page fed by
+   `/api/MapsAPI/mapdata` (plus `/content/{Map,Safety,Resources}` for the
+   side panels). No ArcGIS behind it.
+3. That feed only covers current work, so for history:
+   `arcgis-search 'land use permit VDOT'` found the public *LUPS Permit Public
+   App* (item `0beffbbe69f443d187d123814e815395` on
+   `vdotgisportal.vdot.virginia.gov/portalx`). Its web map data lists the three
+   `LUPS_Permit_View` layers.
+4. Check: `PERMIT_NUMBER = '947-157134'` returns Washington Gas's SAVE job at
+   3700 Chanel Rd (605 ft of main, 10 services, approved June 29, 2025).
+
+The same VDOT portal hosts the statewide paving status maps (2017 to 2026),
+e.g. `services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/Statewide_Paving_Status_Map_(Public_View)_2026/FeatureServer/0`,
+which show when a street was last repaved.

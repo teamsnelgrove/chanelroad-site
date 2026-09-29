@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {Built} from './chapters/Built';
+import {Gas} from './chapters/Gas';
 import {Grids} from './chapters/Grids';
 import {Lot} from './chapters/Lot';
 import {Record} from './chapters/Record';
@@ -13,6 +14,7 @@ const CHAPTERS = [
   ['value', 'Price tag', Value],
   ['built', 'Built', Built],
   ['record', 'Paper trail', Record],
+  ['gas', 'Gas lines', Gas],
   ['sources', 'Sources', Sources],
 ] as const;
 type Id = (typeof CHAPTERS)[number][0];

@@ -8,7 +8,7 @@ import {INK, rgb} from './palette';
  *  point geoms and a `label`. */
 export type MapLayer =
   | {id: string; type: 'fill'; sql: string; tooltip?: (row: Row) => string; pickable?: boolean}
-  | {id: string; type: 'line'; sql: string; color: string; width: number; dash?: boolean}
+  | {id: string; type: 'line'; sql: string; color: string; width: number; dash?: boolean; tooltip?: (row: Row) => string}
   | {id: string; type: 'label'; sql: string};
 
 export type Row = Record<string, unknown>;
@@ -22,13 +22,14 @@ function layerSpec(l: MapLayer) {
       return {
         ...base, filled: true, stroked: true, pickable: l.pickable ?? !!l.tooltip,
         getFillColor: '@@=[properties.r, properties.g, properties.b, properties.a]',
-        getLineColor: [255, 255, 255, 255], lineWidthMinPixels: 1,
+        getLineColor: [255, 255, 255, 255], lineWidthMinPixels: 1, pointRadiusMinPixels: 6,
         autoHighlight: !!l.tooltip, highlightColor: [11, 11, 11, 60],
       };
     case 'line':
       return {
         ...base, filled: false, stroked: true,
         getLineColor: [...rgb(l.color), 255], lineWidthMinPixels: l.width, lineWidthUnits: 'pixels',
+        pickable: !!l.tooltip, autoHighlight: !!l.tooltip, highlightColor: [11, 11, 11, 160],
       };
     case 'label':
       return {
@@ -88,7 +89,7 @@ export function AreaMap({layers, onPick, zoom = 15.6}: {layers: MapLayer[]; onPi
         },
         getTooltip: (info: any) => {
           const hit = rowAt(info);
-          const tip = hit && hit[0].type === 'fill' && hit[0].tooltip?.(hit[1]);
+          const tip = hit && hit[0].type !== 'label' && hit[0].tooltip?.(hit[1]);
           return tip ? {html: tip, style: {fontFamily: 'system-ui', fontSize: '14px', padding: '6px 8px', background: '#fff', color: '#0b0b0b', border: '1px solid #ddd', borderRadius: '6px'}} : null;
         },
       }}

@@ -24,6 +24,10 @@ BOUNDARY = HERE / "boundary.geojson"
 MERCATOR = "https://www.fairfaxcounty.gov/mercator/rest/services"
 # Fairfax County's ArcGIS Online org (owner FX.AuthData).
 AGOL = "https://services1.arcgis.com/ioennV6PpG5Xodq0/arcgis/rest/services"
+# VDOT's Land Use Permit System: every permit to dig in a state road.
+LUPS = "https://vdotgisportal.vdot.virginia.gov/env/rest/services/LUPS_LU_PROD/LUPS_Permit_View/FeatureServer"
+# Washington Gas's project map (activitymaps.washingtongas.com) loads this.
+WGL_ACTIVITY = "https://activitymaps.washingtongas.com/api/MapsAPI/mapdata"
 
 # Context margin around the neighborhood boundary, in degrees (~700 m). Maps
 # need the surroundings to make the neighborhood legible.
@@ -57,6 +61,15 @@ LAYERS = {
     "zoning_applications": (f"{AGOL}/PLUS_Zoning_Applications/FeatureServer/0", "context"),
     # Lookups
     "schools": (f"{AGOL}/School_Facilities/FeatureServer/0", "county"),
+}
+
+# Whole layers filtered by attribute instead of place: every VDOT permit
+# Washington Gas holds, statewide (about 1,800), so any neighborhood in its
+# territory can find its own. LUPS keeps points, lines and polygons as
+# separate layers.
+FILTERED = {
+    f"gas_permit_{kind}": (f"{LUPS}/{i}", "CUSTOMER_NAME LIKE 'Washington Gas%'")
+    for i, kind in enumerate(["points", "lines", "polygons"])
 }
 
 # Attribute tables fetched for every parcel in raw/parcels.geojson, by the
@@ -106,8 +119,8 @@ def paged(url, params):
         offset += len(feats)
 
 
-def fetch_layer(url, extent):
-    params = {"where": "1=1", "outFields": "*", "outSR": "4326", "f": "geojson"}
+def fetch_layer(url, extent, where="1=1"):
+    params = {"where": where, "outFields": "*", "outSR": "4326", "f": "geojson"}
     if extent == "context":
         params |= {
             "geometry": ",".join(map(str, context_envelope())),
@@ -149,6 +162,25 @@ def main(only):
         path = RAW / f"{name}.geojson"
         path.write_text(json.dumps(fc))
         record(name, url, path, len(fc["features"]))
+
+    for name, (url, where) in FILTERED.items():
+        if only and name not in only:
+            continue
+        fc = fetch_layer(url, "all", where)
+        path = RAW / f"{name}.geojson"
+        path.write_text(json.dumps(fc))
+        record(name, url, path, len(fc["features"]))
+
+    # Not ArcGIS: one JSON document of states → counties → activities, each
+    # activity's outline a "lat,lon" line per vertex. It lists only work that
+    # is scheduled or under way; finished projects drop off.
+    if not only or "wgl_activity" in only:
+        resp = requests.get(WGL_ACTIVITY, timeout=120)
+        resp.raise_for_status()
+        doc = resp.json()
+        path = RAW / "wgl_activity.json"
+        path.write_text(json.dumps(doc))
+        record("wgl_activity", WGL_ACTIVITY, path, sum(len(c["activities"]) for s in doc["states"] for c in s["counties"]))
 
     parcels = json.loads((RAW / "parcels.geojson").read_text())["features"]
     parids = sorted({f["properties"]["PIN"] for f in parcels})
