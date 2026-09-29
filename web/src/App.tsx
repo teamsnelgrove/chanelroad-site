@@ -3,6 +3,7 @@ import {Built} from './chapters/Built';
 import {Grids} from './chapters/Grids';
 import {Lot} from './chapters/Lot';
 import {Record} from './chapters/Record';
+import {Schools} from './chapters/Schools';
 import {Sources} from './chapters/Sources';
 import {Value} from './chapters/Value';
 import {useRoomStore} from './store';
@@ -10,6 +11,7 @@ import {useRoomStore} from './store';
 const CHAPTERS = [
   ['lot', 'Your lot', Lot],
   ['maps', 'Ten maps', Grids],
+  ['schools', 'School lines', Schools],
   ['value', 'Price tag', Value],
   ['built', 'Built', Built],
   ['record', 'Paper trail', Record],

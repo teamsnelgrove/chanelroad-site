@@ -32,3 +32,14 @@ INSERT INTO zoning_code VALUES
 -- Source data is mostly SHOUTING; "BEECH TREE MANOR" → "Beech Tree Manor".
 CREATE MACRO initcap(s) AS
     array_to_string(list_transform(string_split(lower(s), ' '), w -> upper(w[1]) || w[2:]), ' ');
+
+-- The stages of FCPS's 2024-2026 boundary review, in order. The Scenario
+-- Explorer (fcpsboundaryreview.org) publishes maps for 'before', Scenario 4
+-- and Scenario 5; the adopted lines are the county's current attendance areas.
+-- Scenarios 1-3 (spring 2025) were published only as PDFs.
+CREATE TABLE school_plan (plan VARCHAR PRIMARY KEY, ord INTEGER, label VARCHAR, status VARCHAR, dated VARCHAR);
+INSERT INTO school_plan VALUES
+    ('before',     0, 'Before the review',         'The lines in use until the new ones took effect', '2025-26 school year'),
+    ('scenario_4', 1, 'Scenario 4',                'A draft, shown at community meetings',            'October 2025'),
+    ('scenario_5', 2, 'Superintendent''s proposal', 'Recommended to the School Board, then amended',    'January 8, 2026'),
+    ('adopted',    3, 'Adopted',                   'Approved by the School Board, 8 votes to 3, and in use since August 24, 2026', 'January 22, 2026');

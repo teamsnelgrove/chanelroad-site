@@ -27,3 +27,22 @@ FROM district_piece WHERE kind <> 'subdivision' GROUP BY kind
 HAVING sum(lots) <> (SELECT count(*) FROM parcel WHERE in_neighborhood);
 
 SELECT 'every parcel has a land use code', pin FROM parcel WHERE land_use_code IS NULL;
+
+SELECT 'lot in two attendance areas at one stage', l.pin, a.plan, a.level
+FROM lot l JOIN school_area a ON ST_Intersects(a.geom, ST_PointOnSurface(l.geom))
+GROUP BY ALL HAVING count(*) > 1;
+
+SELECT 'lot missing a school', pin, level FROM lot_school
+WHERE before IS NULL OR scenario_4 IS NULL OR scenario_5 IS NULL OR adopted IS NULL;
+
+SELECT 'every plan is described', plan FROM school_area ANTI JOIN school_plan USING (plan);
+
+-- The maps and FCPS's street listing agree: a home changes school exactly
+-- when its address is on the list, and to the school listed. The county
+-- writes '4014 A RIDGE RD' where FCPS writes '4014A RIDGE RD'.
+SELECT 'school maps disagree with FCPS street listing', l.address, s.level, s.before, s.adopted, c.prior_school, c.new_school
+FROM lot_school s JOIN lot l USING (pin)
+LEFT JOIN school_change c ON c.level = s.level AND c.address = regexp_replace(l.address, '^(\d+) ([A-Z]) ', '\1\2 ')
+WHERE l.is_home
+  AND ((s.before <> s.adopted) <> (c.address IS NOT NULL)
+       OR c.prior_school <> s.before OR c.new_school <> s.adopted);

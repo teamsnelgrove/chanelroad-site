@@ -117,3 +117,32 @@ SELECT
     'zoning', RECORDID, APPTYPEALIAS, WORK_DESCRIPTION, RECORD_STATUS,
     make_timestamp(SUBMITTED_DATE::BIGINT * 1000)::DATE, LINK_URL, geom
 FROM raw_zoning_applications;
+
+-- School attendance areas under each stage of the 2024-2026 boundary review
+-- (school_plan in patch). School names are bare ('Glasgow'), as FCPS's street
+-- listings write them.
+CREATE TABLE school_area AS
+SELECT 'before' AS plan, 'es' AS level, regexp_replace(name, ' ES$', '') AS school, geom FROM raw_explorer_es_before
+UNION ALL SELECT 'scenario_4', 'es', regexp_replace(name, ' ES$', ''), geom FROM raw_explorer_es_4
+UNION ALL SELECT 'scenario_5', 'es', regexp_replace(name, ' ES$', ''), geom FROM raw_explorer_es_5
+UNION ALL SELECT 'before', 'ms', regexp_replace(name, ' MS$', ''), geom FROM raw_explorer_ms_before
+UNION ALL SELECT 'scenario_4', 'ms', regexp_replace(name, ' MS$', ''), geom FROM raw_explorer_ms_4
+UNION ALL SELECT 'scenario_5', 'ms', regexp_replace(name, ' MS$', ''), geom FROM raw_explorer_ms_5
+UNION ALL SELECT 'before', 'hs', regexp_replace(name, ' HS$', ''), geom FROM raw_explorer_hs_before
+UNION ALL SELECT 'scenario_4', 'hs', regexp_replace(name, ' HS$', ''), geom FROM raw_explorer_hs_4
+UNION ALL SELECT 'scenario_5', 'hs', regexp_replace(name, ' HS$', ''), geom FROM raw_explorer_hs_5
+UNION ALL SELECT 'adopted', 'es', SCHOOL_NAME, geom FROM raw_es_attendance
+UNION ALL SELECT 'adopted', 'ms', SCHOOL_NAME, geom FROM raw_ms_attendance
+UNION ALL SELECT 'adopted', 'hs', SCHOOL_NAME, geom FROM raw_hs_attendance;
+
+-- FCPS's list of every address the adopted plan moves to a new school, kept
+-- for the Student Planning Areas on our map.
+CREATE TABLE school_change AS
+SELECT * FROM (
+    SELECT 'es' AS level, "Full Address" AS address, SPA AS spa, "Prior Assigned ES" AS prior_school, "New Assigned ES" AS new_school FROM raw_boundary_changes_es
+    UNION ALL
+    SELECT 'ms', "Full Address", SPA, "Prior Assigned MS", "New Assigned MS" FROM raw_boundary_changes_ms
+    UNION ALL
+    SELECT 'hs', "Full Address", SPA, "Prior Assigned HS", "New Assigned HS" FROM raw_boundary_changes_hs
+)
+WHERE spa::VARCHAR IN (SELECT STUDENT_PLANNING_AREAS::VARCHAR FROM raw_student_planning_areas);

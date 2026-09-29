@@ -89,3 +89,28 @@ SELECT year(submitted)::INT AS year,
        count(*)::INT AS filings
 FROM filing WHERE submitted IS NOT NULL
 GROUP BY year, area;
+
+-- The school each lot is zoned for at each level, at each stage of the
+-- boundary review. One row per lot and level; a column per stage.
+CREATE TABLE lot_school AS
+PIVOT (
+    SELECT l.pin, a.level, a.plan, a.school
+    FROM lot l JOIN school_area a ON ST_Intersects(a.geom, ST_PointOnSurface(l.geom))
+)
+ON plan IN ('before', 'scenario_4', 'scenario_5', 'adopted')
+USING first(school)
+GROUP BY pin, level;
+
+-- A point to hang each school's name on, at each stage: on the band of its
+-- lots nearest the neighborhood (within ~300 m of its closest lot), so the
+-- label shows up on a map centered here.
+CREATE TABLE school_label AS
+WITH s AS (
+    SELECT s.plan, s.level, s.school, l.geom,
+           ST_Distance(ST_Centroid(l.geom), (SELECT ST_Centroid(geom) FROM neighborhood)) AS dist
+    FROM (UNPIVOT lot_school ON before, scenario_4, scenario_5, adopted INTO NAME plan VALUE school) s
+    JOIN lot l USING (pin)
+)
+SELECT plan, level, school, ST_PointOnSurface(ST_Union_Agg(geom)) AS geom
+FROM (FROM s QUALIFY dist <= min(dist) OVER (PARTITION BY plan, level, school) + 0.003)
+GROUP BY ALL;

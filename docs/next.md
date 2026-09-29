@@ -59,4 +59,4 @@ deploys merged into one `rsync` so neither `--delete` wipes the other.
 - Add a Caddy site block for the app. Don't put the `.duckdb` files behind `encode`; the browser reads them with Range requests. Serve `.wasm` as `application/wasm`.
 - Dark mode. The palette in `palette.ts` is the light-mode set only.
 - Remove `gis/fetch_county.py`, which `fetch.py` replaced.
-- The FCPS boundary-review scenarios (see `gis/README.md`) would make a strong chapter: the current school pyramid next to the proposed one, lot by lot.
+- ~~The FCPS boundary-review scenarios would make a strong chapter.~~ Done: "School lines" (`web/src/chapters/Schools.tsx`). The review was adopted 2026-01-22, so the chapter compares the lines before it, Scenario 4, the superintendent's proposal and the adopted lines. Follow-ups: refetch after the January 2027 follow-up studies; Scenarios 1–3 exist only as PDFs.

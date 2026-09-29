@@ -9,7 +9,10 @@ from and when, and build.py carries it into the `source` table.
     uv run fetch.py parcels    # refetch named sources only
 """
 
+import csv
+import io
 import json
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -67,6 +70,27 @@ TABLES = {
     "legal": (f"{AGOL}/Tax_Administration_Real_Estate_Legal_Data/FeatureServer/0", "PARID", "*"),
     # The assessor's land use code (LUC): what the county says a parcel is for.
     "land_use": (f"{MERCATOR}/GIS/ParcelPlusAssessedValues/MapServer/0", "PIN", "PIN,LUC"),
+}
+
+# FCPS's 2024-2026 boundary review, adopted by the School Board on 2026-01-22
+# for the 2026-27 school year. The street listings are Google Sheets FCPS
+# embeds on fcps.edu: one row per address that changed school, with its SPA
+# and its prior and new school. Saved countywide, one row per address.
+BOUNDARY_SHEET = "https://docs.google.com/spreadsheets/d/e/{}/pub?output=csv"
+SHEETS = {
+    "boundary_changes_es": BOUNDARY_SHEET.format("2PACX-1vSNiTtM06UGWoov6OD6D0jO6gszkUUWTCA4Yvs9cFBu4vXZYSqSNKXQ-85pjpF3Etz9rbuK7yhq6H0c"),
+    "boundary_changes_ms": BOUNDARY_SHEET.format("2PACX-1vR2vCi5zsXCfIO2j65Q41kusXT6BNVoG4H6ZfOhj4eA4IQ6mP4vsTT9MMqjBHiApuiV_VX7W5Hm8qsD"),
+    "boundary_changes_hs": BOUNDARY_SHEET.format("2PACX-1vR5mafeXcH-mDPfkZXwsp-hWCTCF24ABVBccY_E2FAi4kpXWSJDzlB1xqkKljAy651q9YsbzQRnUz8B"),
+}
+
+# The boundary review's Scenario Explorer compiles school attendance areas
+# into its JavaScript: the lines before the review, and the drafts FCPS
+# published as Scenario 4 (fall 2025) and Scenario 5 (superintendent's
+# proposal). There is no data URL, so fetch_explorer finds the chunks through
+# the app's loaders (see README). Features touching the context area are kept.
+EXPLORER = "https://fcpsboundaryreview.org"
+EXPLORER_LAYERS = {
+    f"explorer_{level}_{plan}": (level, plan) for level in ("es", "ms", "hs") for plan in ("before", "4", "5")
 }
 
 PAGE = 1000
@@ -128,6 +152,48 @@ def fetch_table(url, key, fields, pins):
     return rows
 
 
+def fetch_sheet(url):
+    resp = requests.get(url, timeout=120)
+    resp.raise_for_status()
+    resp.encoding = "utf-8"
+    return list(csv.DictReader(io.StringIO(resp.text)))
+
+
+def explorer_chunks():
+    """{(level, plan): chunk url} from the Scenario Explorer's page loaders.
+    The 'before' loader is `case"es":return await a.e(221)`; the scenario
+    loader is `case"es":switch(r){case"4":return a.e(45)...case"5":return a.e(200)`."""
+    html = requests.get(EXPLORER, timeout=60).text
+    script = lambda pattern: EXPLORER + re.search(rf'/_next/static/chunks/{pattern}\.js', html).group(0)
+    page = requests.get(script(r"app/page-[0-9a-f]+"), timeout=60).text
+    runtime = requests.get(script(r"webpack-[0-9a-f]+"), timeout=60).text
+    # The runtime maps chunk ids to content hashes: {13:"d79e5b014bf4c0c3",...}
+    hashes = dict(re.findall(r'(\d+):"([0-9a-f]{16})"', runtime))
+    ids = {}
+    for level, chunk in re.findall(r'case"(es|ms|hs)":return await \w+\.e\((\d+)\)', page):
+        ids[level, "before"] = chunk
+    for level, s4, s5 in re.findall(
+        r'case"(es|ms|hs)":switch\(\w+\)\{case"4":return \w+\.e\((\d+)\).{0,80}?case"5":return \w+\.e\((\d+)\)', page
+    ):
+        ids[level, "4"], ids[level, "5"] = s4, s5
+    return {k: f"{EXPLORER}/_next/static/chunks/{c}.{hashes[c]}.js" for k, c in ids.items()}
+
+
+def fetch_explorer(url):
+    js = requests.get(url, timeout=120).text
+    # The chunk is `e.exports=JSON.parse('<geojson>')`, a JS string literal.
+    fc = json.loads(re.search(r"JSON\.parse\('(.*)'\)", js, re.S).group(1).replace("\\'", "'"))
+    x0, y0, x1, y1 = context_envelope()
+
+    def touches(f):
+        g = f["geometry"]
+        rings = g["coordinates"] if g["type"] == "Polygon" else [r for p in g["coordinates"] for r in p]
+        xs, ys = [p[0] for r in rings for p in r], [p[1] for r in rings for p in r]
+        return min(xs) <= x1 and max(xs) >= x0 and min(ys) <= y1 and max(ys) >= y0
+
+    return {"type": "FeatureCollection", "name": fc.get("name"), "features": [f for f in fc["features"] if touches(f)]}
+
+
 def main(only):
     RAW.mkdir(exist_ok=True)
     manifest_path = RAW / "_manifest.json"
@@ -159,6 +225,23 @@ def main(only):
         path = RAW / f"{name}.ndjson"
         path.write_text("".join(json.dumps(r) + "\n" for r in rows))
         record(name, url, path, len(rows))
+
+    for name, url in SHEETS.items():
+        if only and name not in only:
+            continue
+        rows = fetch_sheet(url)
+        path = RAW / f"{name}.ndjson"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        record(name, url, path, len(rows))
+
+    wanted = [n for n in EXPLORER_LAYERS if not only or n in only]
+    chunks = explorer_chunks() if wanted else {}
+    for name in wanted:
+        url = chunks[EXPLORER_LAYERS[name]]
+        fc = fetch_explorer(url)
+        path = RAW / f"{name}.geojson"
+        path.write_text(json.dumps(fc))
+        record(name, url, path, len(fc["features"]))
 
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True))
 

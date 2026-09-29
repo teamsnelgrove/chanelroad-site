@@ -132,8 +132,17 @@ scripts.
    into webpack chunks. The app chunk's loaders map each level and scenario to a
    chunk id, and the `webpack-*.js` runtime maps chunk ids to content hashes.
    The data is at `/_next/static/chunks/<id>.<hash>.js`, wrapped in
-   `JSON.parse('...')`. Hashes change on every deploy, so this is a one-off
-   snapshot.
+   `JSON.parse('...')`. Hashes change on every deploy, so `fetch.py` reads the
+   loaders and the runtime fresh each time (`explorer_chunks`). If FCPS takes
+   the app down, the last fetch in `raw/` is the only copy.
+
+6. **Adopted street listings.** The
+   [adopted review page](https://www.fcps.edu/about-fcps/maps/boundary-adjustments-information/adopted-2024-2026-boundary-review)
+   links one street-listing page per level
+   (`/comprehensive-boundary-review-changes-street-listing-{elementary,middle,high}-schools`).
+   Each page embeds a published Google Sheet in an iframe
+   (`docs.google.com/spreadsheets/d/e/<key>/pubhtml`). Swapping `pubhtml`
+   for `pub?output=csv` downloads it.
 
 ## Data Sources
 
@@ -221,9 +230,35 @@ The same org hosts `Elementary_School_Attendance_Areas`,
 `Middle_School_Attendance_Areas`, `High_School_Attendance_Areas`, and the AAP
 attendance-area layers.
 
-Proposed boundaries from the 2024–2026 boundary review are only viewable in the
-[Scenario Explorer](https://fcpsboundaryreview.org). It has no API and no
-stable data URL (see step 5 above), so the script doesn't include it.
+The county's school layers (SPAs and the three attendance-area layers) carry
+`SCH_YR = 2026` and were last edited 2026-08-26: they show the lines adopted in
+the boundary review, not the ones before it.
+
+### FCPS 2024–2026 boundary review
+
+The School Board adopted new boundaries on 2026-01-22 (8 to 3), in effect from
+2026-08-24. About 1,700 students at 46 schools changed schools. Follow-up
+studies (Rolling Valley, Keene Mill and Bren Mar Park areas) are due in January
+2027. `fetch.py` saves two kinds of source (steps 5 and 6 above):
+
+| Source | What |
+|---|---|
+| `boundary_changes_{es,ms,hs}` | FCPS's adopted street listings: every address that changed school, with SPA, prior and new school. Countywide. |
+| `explorer_{es,ms,hs}_{before,4,5}` | Scenario Explorer school areas: before the review, Scenario 4 (October 2025), Scenario 5 (superintendent's proposal). Features touching the context area. |
+
+Scenarios 1–3 (spring 2025) exist only as PDFs, and the explorer's address API
+(`/api/address?address=...`) returns only the current assignment and Scenario 5.
+
+The catalog puts the stages in `school_plan` (patch), their areas in
+`school_area` (unpack, with the county layers as `adopted`), and each lot's
+school per level and stage in `lot_school` (derive). An assertion checks the
+maps against the street listings: a home changes school exactly when its
+address is listed, and to the listed school.
+
+Result for our map: every stage draws the same line here. None of the 64
+Chanel Road homes change school. SPA 6014 next door to the west (579 homes,
+Mason Crest ES) moved from Glasgow MS / Justice HS to Poe MS / Falls Church HS,
+so every Mason Crest home on our map now feeds Poe and Falls Church.
 
 ### Virginia State (VGIN)
 
