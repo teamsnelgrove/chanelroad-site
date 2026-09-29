@@ -1,15 +1,13 @@
 import {useMemo, useState} from 'react';
 import {AreaMap, type MapLayer} from '../AreaMap';
 import {num, q, useRows} from '../data';
-import {OTHER, SERIES, colorColumns, rgb} from '../palette';
+import {DRAWN, INK, LINE, OTHER, SERIES, SURFACE, colorColumns, rgb} from '../palette';
 import {useSpatial} from '../spatial';
 import {Chapter, Legend, Stat, Swatch} from '../ui';
 
 type Pt = [number, number];
 type Crossed = {kind: string; label: string; id: string; name: string; detail: string; homes: number};
 type Kind = {kind: string; label: string; ours: number};
-
-const DRAWN = '#7b3fbf';
 
 // Every district the drawn shape touches, with the homes it holds inside the
 // shape. A home counts where its lot's inside point falls, the same rule
@@ -46,7 +44,7 @@ export function Draw() {
     live,
   )?.[0]?.n;
   const ourHomes = useRows<{n: number}>(`SELECT count(*)::INT AS n FROM lot WHERE in_neighborhood AND is_home`)?.[0]?.n;
-  // How many ways the neighborhood line used on the other pages is split.
+  // How many ways this site's neighborhood line is split.
   const kinds = useRows<Kind>(`
     SELECT k.kind, k.label, count(p.district_id) FILTER (p.homes > 0)::INT AS ours
     FROM district_kind k LEFT JOIN district_piece p USING (kind)
@@ -73,8 +71,8 @@ export function Draw() {
             },
           ] satisfies MapLayer[])
         : []),
-      {id: 'lots', type: 'line', color: '#ffffff', width: 1, sql: `SELECT geom FROM parcel`},
-      {id: 'districts', type: 'line', color: '#6f6e69', width: 1.5, sql: `SELECT geom FROM district WHERE kind = ${q(kind)}`},
+      {id: 'lots', type: 'line', color: SURFACE, width: 1, sql: `SELECT geom FROM parcel`},
+      {id: 'districts', type: 'line', color: LINE, width: 1.5, sql: `SELECT geom FROM district WHERE kind = ${q(kind)}`},
       ...(live
         ? ([
             {
@@ -93,8 +91,8 @@ export function Draw() {
   const overlay = useMemo(() => {
     const line = pts.length >= 3 ? {type: 'Polygon', coordinates: [[...pts, pts[0]]]} : {type: 'LineString', coordinates: pts};
     const features = [
-      ...(pts.length >= 2 ? [{type: 'Feature', geometry: line, properties: {fill: [255, 255, 255, 0]}}] : []),
-      ...pts.map((p) => ({type: 'Feature', geometry: {type: 'Point', coordinates: p}, properties: {fill: [255, 255, 255, 255]}})),
+      ...(pts.length >= 2 ? [{type: 'Feature', geometry: line, properties: {fill: [...rgb(SURFACE), 0]}}] : []),
+      ...pts.map((p) => ({type: 'Feature', geometry: {type: 'Point', coordinates: p}, properties: {fill: [...rgb(SURFACE), 255]}})),
     ];
     return [
       {
@@ -141,7 +139,7 @@ export function Draw() {
             <p className="text-[15px] text-muted-foreground">Getting the map tools ready. The first time takes a few seconds.</p>
           )}
           {spatial.status === 'failed' && (
-            <p className="text-[15px] text-red-700">The map tools didn't load, so the counts can't be worked out. ({spatial.error})</p>
+            <p className="text-[15px] text-red-700 dark:text-red-400">The map tools didn't load, so the counts can't be worked out. ({spatial.error})</p>
           )}
 
           {!shape ? (
@@ -151,7 +149,7 @@ export function Draw() {
           ) : (
             <div className="grid grid-cols-2 gap-4">
               <Stat value={live ? num(inside) : '…'} label="homes inside your line" />
-              <Stat value={num(ourHomes)} label="homes inside the line on the other pages" />
+              <Stat value={num(ourHomes)} label="homes inside this site's neighborhood line" />
             </div>
           )}
 
@@ -160,7 +158,7 @@ export function Draw() {
               <div className="grid grid-cols-[1fr_6rem_6rem] gap-2 px-3 py-2 text-sm text-muted-foreground">
                 <span>Map</span>
                 <span className="text-right">Your line</span>
-                <span className="text-right">Other pages</span>
+                <span className="text-right">This site's line</span>
               </div>
               {kinds.map((k) => {
                 const yours = byKind.get(k.kind)?.filter((c) => c.homes > 0).length;
@@ -210,8 +208,8 @@ export function Draw() {
           <Legend
             items={[
               [DRAWN, 'Your line', true],
-              ['#0b0b0b', 'The line on the other pages', true],
-              ['#6f6e69', `${current?.label ?? ''} lines`, true],
+              [INK, "This site's neighborhood line", true],
+              [LINE, `${current?.label ?? ''} lines`, true],
             ]}
           />
         </>
