@@ -34,8 +34,9 @@ uv run generate_map.py
 
 ### `fetch_county.py` — Fairfax County ArcGIS layers
 
-Downloads layers from the Fairfax County ArcGIS REST API, clipped to the
-boundary polygon. Default layers:
+Downloads layers from Fairfax County ArcGIS REST services, clipped to the
+boundary polygon. A layer that fails to fetch is reported and skipped. Default
+layers:
 
 | Output file | Source |
 |---|---|
@@ -44,12 +45,62 @@ boundary polygon. Default layers:
 | `floodplain.geojson` | 100-year floodplain |
 | `stormwater.geojson` | Stormwater infrastructure |
 | `development.geojson` | Active development projects |
+| `student_planning_areas.geojson` | FCPS Student Planning Areas |
 
 ```sh
 uv run fetch_county.py
 ```
 
-Edit the `LAYERS` dict in `fetch_county.py` to add or remove layers.
+Edit the `LAYERS` dict in `fetch_county.py` to add or remove layers. Each
+entry is a full ArcGIS REST layer URL.
+
+## How the SPA source was found
+
+The general procedure for hunting down a GIS source, and scripts that automate
+each step, live in the `gis-sources` Claude skill
+(`modules/llm-agents/skills/gis-sources` and `modules/gis-sources` in
+teamsnelgrove/nixos-config). This section records the chain for the FCPS
+Student Planning Areas, with plain `curl` commands so it works without those
+scripts.
+
+1. **FCPS boundary review FAQ.** The
+   [FAQ](https://www.fcps.edu/about-fcps/maps/2024-2026-boundary-review/frequently-asked-questions-faqs)
+   defines SPAs and links a PDF map, the Scenario Explorer, and the address
+   locator. It has no GIS data.
+
+2. **County ArcGIS server.** Crawling every layer on
+   `https://www.fairfaxcounty.gov/mercator/rest/services` found school
+   locations (`DPZ/CompPlanBaseLayers` layers 13–15) but no SPA polygons.
+
+3. **ArcGIS Online search.** The public item index had it:
+
+   ```sh
+   curl -s "https://www.arcgis.com/sharing/rest/search?f=json&num=30&q=student+planning+area" \
+     | jq -r '.results[] | [.type, .title, .owner, .url] | @tsv'
+   ```
+
+   The top hit is `Student Planning Areas`, owned by `FX.AuthData`.
+
+4. **Owner check.** The org ID in the service URL resolves to the county:
+
+   ```sh
+   curl -s "https://www.arcgis.com/sharing/rest/portals/ioennV6PpG5Xodq0?f=json" | jq '.name, .urlKey'
+   # "County of Fairfax"  "Fairfaxcountygis"
+   ```
+
+   Querying `STUDENT_PLANNING_AREAS=6015` returns Belvedere ES, Glasgow MS, and
+   Justice HS, which match the FCPS locator. A lookalike to avoid: the
+   `FCPS_Scenario_*` services owned by MGT Impact Solutions cover Fayette
+   County Public Schools in Kentucky.
+
+5. **Scenario Explorer.** [fcpsboundaryreview.org](https://fcpsboundaryreview.org)
+   is a Next.js app that calls no GIS service. Its school-level boundary GeoJSON
+   (existing, Scenario 4, and Scenario 5 "Superintendent Proposed") is compiled
+   into webpack chunks. The app chunk's loaders map each level and scenario to a
+   chunk id, and the `webpack-*.js` runtime maps chunk ids to content hashes.
+   The data is at `/_next/static/chunks/<id>.<hash>.js`, wrapped in
+   `JSON.parse('...')`. Hashes change on every deploy, so this is a one-off
+   snapshot.
 
 ## Data Sources
 
@@ -116,6 +167,30 @@ https://www.fairfaxcounty.gov/mercator/rest/services/OpenData/OpenData_A9/MapSer
 Results are paginated (typically 1000 features per page). Use `resultOffset`
 and `resultRecordCount` to page through large datasets. `fetch_county.py`
 handles this automatically.
+
+### FCPS Student Planning Areas
+
+Student Planning Areas (SPAs) are the small polygons FCPS reassigns between
+schools during a boundary study. The county's ArcGIS Online org publishes them.
+The county `mercator` server has no SPA layer. See
+[How the SPA source was found](#how-the-spa-source-was-found):
+
+```
+https://services1.arcgis.com/ioennV6PpG5Xodq0/arcgis/rest/services/Student_Planning_Areas/FeatureServer/0
+```
+
+Each SPA has a `STUDENT_PLANNING_AREAS` id plus its current ES, upper ES, MS,
+HS, and ES/MS AAP center assignments. Our neighborhood is mostly SPA 6015
+(Belvedere ES → Glasgow MS → Justice HS), with a sliver in 6014 (Mason Crest ES
+→ Poe MS → Falls Church HS).
+
+The same org hosts `Elementary_School_Attendance_Areas`,
+`Middle_School_Attendance_Areas`, `High_School_Attendance_Areas`, and the AAP
+attendance-area layers.
+
+Proposed boundaries from the 2024–2026 boundary review are only viewable in the
+[Scenario Explorer](https://fcpsboundaryreview.org). It has no API and no
+stable data URL (see step 5 above), so the script doesn't include it.
 
 ### Virginia State (VGIN)
 

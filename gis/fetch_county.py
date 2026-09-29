@@ -14,32 +14,23 @@ from shapely.geometry import shape
 BOUNDARY_FILE = Path(__file__).parent / "boundary.geojson"
 OUTPUT_DIR = Path(__file__).parent / "output"
 
-BASE_URL = "https://www.fairfaxcounty.gov/mercator/rest/services"
+MERCATOR = "https://www.fairfaxcounty.gov/mercator/rest/services"
+# Fairfax County's ArcGIS Online org (owner FX.AuthData); hosts FCPS layers.
+AGOL = "https://services1.arcgis.com/ioennV6PpG5Xodq0/arcgis/rest/services"
 
-# Layers to fetch. Each entry maps an output filename to a service path
-# and layer ID. Browse available services at:
+# Layers to fetch. Each entry maps an output filename to an ArcGIS REST
+# layer URL. Browse available services at:
 #   https://www.fairfaxcounty.gov/mercator/rest/services
+#   https://services1.arcgis.com/ioennV6PpG5Xodq0/arcgis/rest/services
 LAYERS = {
-    "parcels": {
-        "service": "OpenData/OpenData_A9/MapServer",
-        "layer": 0,
-    },
-    "addresses": {
-        "service": "GIS/AddressesRoadwaysQuery/MapServer",
-        "layer": 0,
-    },
-    "zoning": {
-        "service": "OpenData/OpenData_A9/MapServer",
-        "layer": 1,
-    },
-    "floodplain": {
-        "service": "LDS/WMP100YearFloodplain/MapServer",
-        "layer": 0,
-    },
-    "development": {
-        "service": "LDS/DevelopmentTracker/MapServer",
-        "layer": 0,
-    },
+    "parcels": f"{MERCATOR}/OpenData/OpenData_A9/MapServer/0",
+    "addresses": f"{MERCATOR}/GIS/AddressesRoadwaysQuery/MapServer/0",
+    "zoning": f"{MERCATOR}/OpenData/OpenData_A9/MapServer/1",
+    "floodplain": f"{MERCATOR}/LDS/WMP100YearFloodplain/MapServer/0",
+    "development": f"{MERCATOR}/LDS/DevelopmentTracker/MapServer/0",
+    # FCPS Student Planning Areas: the unit boundary studies reassign.
+    # Each SPA carries its ES/MS/HS and AAP center assignments.
+    "student_planning_areas": f"{AGOL}/Student_Planning_Areas/FeatureServer/0",
 }
 
 # ArcGIS REST API caps results per request (usually 1000–2000).
@@ -61,9 +52,9 @@ def load_boundary_polygon():
     return gpd.read_file(BOUNDARY_FILE).union_all()
 
 
-def query_layer(service, layer, envelope, offset=0):
+def query_layer(layer_url, envelope, offset=0):
     """Query a single page of features from an ArcGIS REST endpoint."""
-    url = f"{BASE_URL}/{service}/{layer}/query"
+    url = f"{layer_url}/query"
     params = {
         "geometry": f"{envelope[0]},{envelope[1]},{envelope[2]},{envelope[3]}",
         "geometryType": "esriGeometryEnvelope",
@@ -81,13 +72,13 @@ def query_layer(service, layer, envelope, offset=0):
     return resp.json()
 
 
-def fetch_all_features(service, layer, envelope):
+def fetch_all_features(layer_url, envelope):
     """Page through all results for a layer and return a combined GeoDataFrame."""
     all_features = []
     offset = 0
 
     while True:
-        data = query_layer(service, layer, envelope, offset=offset)
+        data = query_layer(layer_url, envelope, offset=offset)
         features = data.get("features", [])
         if not features:
             break
@@ -118,9 +109,13 @@ def main():
     envelope = load_boundary_envelope()
     polygon = load_boundary_polygon()
 
-    for name, cfg in LAYERS.items():
+    for name, layer_url in LAYERS.items():
         print(f"Fetching {name}…")
-        gdf = fetch_all_features(cfg["service"], cfg["layer"], envelope)
+        try:
+            gdf = fetch_all_features(layer_url, envelope)
+        except requests.RequestException as e:
+            print(f"  Failed to fetch {name}: {e}")
+            continue
 
         if gdf.empty:
             print(f"  No {name} features found — skipping.")
