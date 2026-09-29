@@ -28,6 +28,10 @@ map-build: catalog
         [ -f "$file" ] || curl -fsSL --create-dirs -o "$file" "https://extensions.duckdb.org/v$duckdb/$platform/spatial.duckdb_extension.wasm"
     done
     npm run build
+    # Caddy serves foo.wasm.br / foo.wasm.gz in place of foo.wasm (about a
+    # quarter of the size), so compress the DuckDB and extension bundles once here.
+    # brotli takes about 40 s per file, so run them side by side.
+    find dist -name '*.wasm' -print0 | xargs -0 -P4 -n1 sh -c 'gzip -kf9 "$1" && brotli -kf "$1"' _
     # public/db is a dev symlink into gis/dist; ship explicit copies instead.
     rm -rf dist/db && mkdir dist/db
     version=chanelroad-$(date +%F)

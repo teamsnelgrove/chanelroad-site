@@ -10,13 +10,13 @@ chanelroad.org {
 	@compressible not path *.duckdb
 	encode @compressible zstd gzip
 
-	# WebAssembly.instantiateStreaming refuses any other type. The DuckDB
-	# bundles load from jsDelivr today; this covers a local mirror.
+	# WebAssembly.instantiateStreaming refuses any other type. DuckDB and the
+	# spatial extension are both served from this site (see src/spatial.ts).
 	@wasm path *.wasm
 	header @wasm Content-Type application/wasm
 
 	# A foo.wasm.br or foo.wasm.gz next to foo.wasm is sent instead, if the
-	# browser accepts it. Files without one are served as-is.
+	# browser accepts it. `just map-build` writes them.
 	file_server {
 		precompressed br gzip
 	}
