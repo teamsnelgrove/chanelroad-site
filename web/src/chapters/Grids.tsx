@@ -1,7 +1,7 @@
 import {useMemo, useState} from 'react';
 import {AreaMap, type MapLayer} from '../AreaMap';
 import {q, useRows} from '../data';
-import {OTHER, SERIES, colorColumns} from '../palette';
+import {INK, LINE, OTHER, SERIES, SURFACE, colorColumns} from '../palette';
 import {Chapter, Legend, Swatch} from '../ui';
 
 type Kind = {kind: string; label: string; agency: string; decides: string; pieces: number; home_pieces: number};
@@ -35,8 +35,8 @@ export function Grids() {
               FROM (SELECT *, row_number() OVER (ORDER BY lots DESC, name) - 1 AS rank FROM district_piece WHERE kind = ${q(kind)})`,
         tooltip: (r) => `<b>${r.name}</b><br>${r.homes} homes${r.lots !== r.homes ? `, ${Number(r.lots) - Number(r.homes)} other lots` : ''}`,
       },
-      {id: 'lots', type: 'line', color: '#ffffff', width: 1, sql: `SELECT geom FROM parcel WHERE in_neighborhood`},
-      {id: 'districts', type: 'line', color: '#6f6e69', width: 1.5, sql: `SELECT geom FROM district WHERE kind = ${q(kind)}`},
+      {id: 'lots', type: 'line', color: SURFACE, width: 1, sql: `SELECT geom FROM parcel WHERE in_neighborhood`},
+      {id: 'districts', type: 'line', color: LINE, width: 1.5, sql: `SELECT geom FROM district WHERE kind = ${q(kind)}`},
       {id: 'labels', type: 'label', sql: `SELECT label_point AS geom, name AS label FROM district_piece WHERE kind = ${q(kind)}`},
     ],
     [kind],
@@ -102,8 +102,8 @@ export function Grids() {
           <AreaMap layers={layers} zoom={15.3} />
           <Legend
             items={[
-              ['#0b0b0b', 'Chanel Road, as residents draw it', true],
-              ['#6f6e69', `${current?.label ?? ''} lines`, true],
+              [INK, 'Chanel Road, as residents draw it', true],
+              [LINE, `${current?.label ?? ''} lines`, true],
             ]}
           />
         </>

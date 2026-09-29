@@ -5,7 +5,7 @@ import {Lot} from './chapters/Lot';
 import {Record} from './chapters/Record';
 import {Sources} from './chapters/Sources';
 import {Value} from './chapters/Value';
-import {useRoomStore} from './store';
+import {dbName, useRoomStore} from './store';
 
 const CHAPTERS = [
   ['lot', 'Your lot', Lot],
@@ -31,6 +31,7 @@ function useHash(): [Id, (id: Id) => void] {
 export function App() {
   const [id, go] = useHash();
   const ready = useRoomStore((s) => s.catalogReady);
+  const error = useRoomStore((s) => s.catalogError);
   const Current = CHAPTERS.find(([c]) => c === id)![2];
   return (
     <div className="flex h-full flex-col bg-background text-foreground">
@@ -52,7 +53,34 @@ export function App() {
           ))}
         </nav>
       </header>
-      {ready ? <Current /> : <div className="grid flex-1 place-items-center text-lg text-muted-foreground">Loading the county's maps…</div>}
+      {error ? <LoadError detail={error} /> : ready ? <Current /> : <div className="grid flex-1 place-items-center text-lg text-muted-foreground">Loading the county's maps…</div>}
+    </div>
+  );
+}
+
+function LoadError({detail}: {detail: string}) {
+  const custom = new URLSearchParams(location.search).has('db');
+  return (
+    <div className="grid flex-1 place-items-center p-5">
+      <div className="max-w-lg space-y-3 text-[17px] leading-relaxed" role="alert">
+        <h2 className="text-2xl font-semibold">The maps didn't load</h2>
+        {custom ? (
+          <p>
+            This link asks for a saved copy of the data called <b>{dbName}</b>, and the site couldn't open it.
+            The link may be mistyped, or that copy may have been removed.{' '}
+            <a className="underline" href={location.pathname + location.hash}>Open the current maps instead.</a>
+          </p>
+        ) : (
+          <p>
+            The page couldn't download the county data it needs. Check that you're connected to the internet,
+            then <a className="underline" href="">reload the page</a>.
+          </p>
+        )}
+        <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer">Technical details</summary>
+          <p className="mt-1 font-mono break-words">{detail}</p>
+        </details>
+      </div>
     </div>
   );
 }

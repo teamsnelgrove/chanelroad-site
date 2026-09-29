@@ -36,6 +36,7 @@ Every one of these cost time in the first session.
 - `DeckJsonMap` gives `GeoJsonLayer` binary data. A click or hover reports `info.index` and `info.object` is null. `AreaMap` keeps the Arrow table and looks the row up by index.
 - An Arrow list column (`[r, g, b]`) reaches deck as a vector and draws black. Select separate `r, g, b, a` integer columns (`palette.ts` `colorColumns`) and use `'@@=[properties.r, properties.g, properties.b, properties.a]'`.
 - The built-in `colorScale` only takes d3 scheme names, so it can't use our validated palette. Colors are computed in SQL.
+- Don't write hex colors in chapters. Import the roles from `palette.ts` (`SERIES`, `INK`, `SURFACE`, `LINE`, …), which switch to the dark set when the OS asks for dark mode. A literal `#0b0b0b` disappears on the dark background.
 
 ### Mosaic / vgplot
 

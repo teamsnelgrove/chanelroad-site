@@ -1,7 +1,7 @@
 import {DeckJsonMap} from '@sqlrooms/deck';
 import {useMemo} from 'react';
 import {useTables} from './data';
-import {INK, rgb} from './palette';
+import {INK, LINE, SURFACE, rgb} from './palette';
 
 /** One map layer, fed by SQL. Every query selects a WKB `geom`; `fill`
  *  layers also select r, g, b, a (see colorColumns); `label` layers select
@@ -22,8 +22,8 @@ function layerSpec(l: MapLayer) {
       return {
         ...base, filled: true, stroked: true, pickable: l.pickable ?? !!l.tooltip,
         getFillColor: '@@=[properties.r, properties.g, properties.b, properties.a]',
-        getLineColor: [255, 255, 255, 255], lineWidthMinPixels: 1,
-        autoHighlight: !!l.tooltip, highlightColor: [11, 11, 11, 60],
+        getLineColor: [...rgb(SURFACE), 255], lineWidthMinPixels: 1,
+        autoHighlight: !!l.tooltip, highlightColor: [...rgb(INK), 60],
       };
     case 'line':
       return {
@@ -33,8 +33,8 @@ function layerSpec(l: MapLayer) {
     case 'label':
       return {
         ...base, pointType: 'text', getText: '@@=properties.label',
-        getTextSize: 15, getTextColor: [11, 11, 11, 255], textFontWeight: 600,
-        textBackground: true, getTextBackgroundColor: [255, 255, 255, 230],
+        getTextSize: 15, getTextColor: [...rgb(INK), 255], textFontWeight: 600,
+        textBackground: true, getTextBackgroundColor: [...rgb(SURFACE), 230],
         textBackgroundPadding: [6, 3], textFontFamily: 'system-ui, sans-serif',
       };
   }
@@ -89,7 +89,7 @@ export function AreaMap({layers, onPick, zoom = 15.6}: {layers: MapLayer[]; onPi
         getTooltip: (info: any) => {
           const hit = rowAt(info);
           const tip = hit && hit[0].type === 'fill' && hit[0].tooltip?.(hit[1]);
-          return tip ? {html: tip, style: {fontFamily: 'system-ui', fontSize: '14px', padding: '6px 8px', background: '#fff', color: '#0b0b0b', border: '1px solid #ddd', borderRadius: '6px'}} : null;
+          return tip ? {html: tip, style: {fontFamily: 'system-ui', fontSize: '14px', padding: '6px 8px', background: SURFACE, color: INK, border: `1px solid ${LINE}`, borderRadius: '6px'}} : null;
         },
       }}
     />

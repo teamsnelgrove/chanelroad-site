@@ -54,9 +54,9 @@ deploys merged into one `rsync` so neither `--delete` wipes the other.
 
 ## 3. Smaller follow-ups
 
-- Check the minimum lot sizes in `patch.sql` (R-1 36,000, R-2 18,000, R-3 10,500, R-4 8,400 sq ft) against the Zoning Ordinance. They came from memory, and "smaller than the zoning minimum" is a claim a neighbor may repeat.
-- Show an error when the database fails to load. A bad `?db=` name currently sits on "Loading…" forever.
+- ~~Check the minimum lot sizes in `patch.sql` against the Zoning Ordinance.~~ Done. R-2 was wrong: 18,000 is the average a new R-2 subdivision must meet, and the minimum for any one lot is 15,000. R-1 36,000, R-3 10,500 and R-4 8,400 were right. `zoning_code` now cites each district's section and links to it, and the comment above it records the averages, the cluster minimums, and the exemption for older lots (Sect. 5100.2.J). With the fix, no Chanel Road home is below its minimum; the smallest is 16,452 sq ft. The "Your lot" note no longer guesses why a lot is small. It says a lot that met the rules when it was recorded doesn't have to meet today's minimum.
+- ~~Show an error when the database fails to load.~~ Done. A failed download or a bad `?db=` name shows a plain-language message and a link back to the current maps, with the technical error behind "Technical details".
 - Add a Caddy site block for the app. Don't put the `.duckdb` files behind `encode`; the browser reads them with Range requests. Serve `.wasm` as `application/wasm`.
-- Dark mode. The palette in `palette.ts` is the light-mode set only.
-- Remove `gis/fetch_county.py`, which `fetch.py` replaced.
+- ~~Dark mode.~~ Done. `palette.ts` has a dark set, checked with the dataviz validator against the page and basemap backgrounds in both modes. The theme follows `prefers-color-scheme` when the page loads. Colors are baked into SQL, so an OS switch takes effect on the next reload.
+- ~~Remove `gis/fetch_county.py`.~~ Done.
 - The FCPS boundary-review scenarios (see `gis/README.md`) would make a strong chapter: the current school pyramid next to the proposed one, lot by lot.
