@@ -27,6 +27,7 @@ const LIGHT = {
   STREAM: '#1c5cab', // blue 550
   INK: '#0b0b0b',
   SURFACE: '#ffffff', // lot outlines, label backgrounds, tooltips
+  DRAWN: '#7b3fbf', // a resident's own line (6.4:1 on the page, 5.7:1 on the basemap)
   RAMP5: ['#86b6ef', '#5598e7', '#2a78d6', '#1c5cab', '#0d366b'],
 };
 
@@ -39,11 +40,12 @@ const DARK: typeof LIGHT = {
   STREAM: '#6da7ec', // blue 300
   INK: '#ffffff',
   SURFACE: '#1a1a19',
+  DRAWN: '#b48ce8', // 6.5:1 on the page, 7.3:1 on the basemap
   RAMP5: ['#184f95', '#256abf', '#3987e5', '#6da7ec', '#b7d3f6'],
 };
 
 export const THEME: 'light' | 'dark' = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-export const {SERIES, OTHER, CONTEXT, MUTED, LINE, STREAM, INK, SURFACE, RAMP5} = THEME === 'dark' ? DARK : LIGHT;
+export const {SERIES, OTHER, CONTEXT, MUTED, LINE, STREAM, INK, SURFACE, DRAWN, RAMP5} = THEME === 'dark' ? DARK : LIGHT;
 
 type RGB = [number, number, number];
 export function rgb(hex: string): RGB {
