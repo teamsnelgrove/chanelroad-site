@@ -1,0 +1,23 @@
+# Site block for chanelroad.org on zoro. `just map-deploy` fills the root.
+# Import it from the main Caddyfile, or paste it in, then `caddy reload`.
+# The app uses hash routes (#lot, #call), so it needs no SPA fallback.
+
+chanelroad.org {
+	root * /srv/html/chanelroad
+
+	# The browser reads the catalog with HTTP Range requests, and compressing
+	# a response on the fly breaks them. Everything else may be compressed.
+	@compressible not path *.duckdb
+	encode @compressible zstd gzip
+
+	# WebAssembly.instantiateStreaming refuses any other type. The DuckDB
+	# bundles load from jsDelivr today; this covers a local mirror.
+	@wasm path *.wasm
+	header @wasm Content-Type application/wasm
+
+	# A foo.wasm.br or foo.wasm.gz next to foo.wasm is sent instead, if the
+	# browser accepts it. Files without one are served as-is.
+	file_server {
+		precompressed br gzip
+	}
+}

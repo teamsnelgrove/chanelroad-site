@@ -52,7 +52,7 @@ export function Swatch({color, outline}: {color: string; outline?: boolean}) {
 
 export function Legend({items, title}: {items: [string, ReactNode, boolean?][]; title?: string}) {
   return (
-    <div className="pointer-events-none absolute bottom-8 left-3 z-10 max-w-64 rounded-md border bg-white/95 px-2.5 py-1.5 text-xs shadow-sm md:px-3 md:py-2 md:text-sm">
+    <div className="pointer-events-none absolute bottom-8 left-3 z-10 max-w-64 rounded-md border bg-background/95 px-2.5 py-1.5 text-xs shadow-sm md:px-3 md:py-2 md:text-sm">
       {title && <div className="mb-1 font-semibold">{title}</div>}
       <ul className="space-y-1">
         {items.map(([c, label, outline], i) => (

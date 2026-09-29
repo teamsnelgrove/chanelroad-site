@@ -1,7 +1,7 @@
 import {useMemo, useState} from 'react';
 import {AreaMap, type MapLayer} from '../AreaMap';
 import {num, q, useRows} from '../data';
-import {CONTEXT, INK, SERIES, colorColumns} from '../palette';
+import {CONTEXT, INK, LINE, SERIES, colorColumns} from '../palette';
 import {Chapter, Choice, Facts, Legend} from '../ui';
 
 type Level = 'es' | 'ms' | 'hs';
@@ -77,7 +77,7 @@ export function Schools() {
         sql: `SELECT l.geom FROM lot l JOIN lot_school s USING (pin)
               WHERE s.level = ${q(level)} AND l.is_home AND s.${plan} <> s.before`,
       },
-      {id: 'areas', type: 'line', color: '#6f6e69', width: 2, sql: `SELECT geom FROM school_area WHERE plan = ${q(plan)} AND level = ${q(level)}`},
+      {id: 'areas', type: 'line', color: LINE, width: 2, sql: `SELECT geom FROM school_area WHERE plan = ${q(plan)} AND level = ${q(level)}`},
       {id: 'labels', type: 'label', sql: `SELECT geom, school || ' ${SUFFIX[level]}' AS label FROM school_label WHERE plan = ${q(plan)} AND level = ${q(level)}`},
     ],
     [level, plan],
@@ -184,6 +184,7 @@ export function Schools() {
             items={[
               ...(ranks ?? []).map((r): [string, string] => [SERIES[r.rank] ?? CONTEXT, `${r.school} ${SUFFIX[level]}`]),
               [INK, 'Home that changes school (outlined)', true],
+              [LINE, 'School boundary at this stage', true],
               [INK, 'Chanel Road, as residents draw it (thick line)', true],
             ]}
           />

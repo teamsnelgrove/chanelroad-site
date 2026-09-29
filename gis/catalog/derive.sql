@@ -14,6 +14,8 @@ SELECT
     z.code          AS zoning,
     zc.label        AS zoning_label,
     zc.min_lot_sqft AS zoning_min_lot_sqft,
+    zc.rule         AS zoning_rule,
+    zc.rule_url     AS zoning_rule_url,
     a.land, a.building, a.total, a.prior_total, a.exemption,
     round(100.0 * (a.total - a.prior_total) / nullif(a.prior_total, 0), 2) AS change_pct,
     round(100.0 * a.land / nullif(a.total, 0), 1) AS land_pct,

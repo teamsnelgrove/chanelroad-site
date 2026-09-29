@@ -5,13 +5,14 @@ Readers are residents, mostly older, not GIS people. Write every label for them.
 
 - `gis/` fetches public sources and builds `gis/dist/chanelroad.duckdb` (see `gis/README.md`).
 - `web/` is a React + sqlrooms app that opens that file in DuckDB-WASM.
-- `content/`, `layouts/`, `zine.ziggy` are the old zine site. See `docs/next.md` before touching it.
+- `deploy/Caddyfile` serves `web/dist` at the root of chanelroad.org. The old zine site (`content/`, `layouts/`, `zine.ziggy`) is only in git history.
 
 ```sh
 just fetch        # network: refresh gis/raw/
 just catalog      # rebuild the DuckDB file (about 1 s)
 just map-serve    # dev server; web/public/db symlinks to gis/dist
 just map-build    # web/dist with a dated copy of the catalog
+just map-deploy   # rsync web/dist to zoro:/srv/html/chanelroad/
 ```
 
 In a dev build, `window.roomStore` is exposed. From the browser console (or
@@ -27,6 +28,7 @@ Every one of these cost time in the first session.
 - `gis/pyproject.toml` pins `duckdb==1.4.3` because `@sqlrooms/duckdb` 0.29 ships DuckDB-WASM 1.32, which is DuckDB 1.4.3. A file written by a newer DuckDB may not open in the browser. Bump both together, and check `SELECT version()` in the browser.
 - `ST_AsWKB` returns the type `WKB_BLOB`, which belongs to the spatial extension. `build.py` casts to plain `BLOB` so the browser can read the column without spatial loaded.
 - `SET search_path` only lasts for one connection, and the WASM connector runs the init query on a different connection from later queries. That's why `store.ts` creates one view per attached table after startup. Don't `USE src` either, because Mosaic writes its cache tables into the default database and the attached file is read-only.
+- `custom_extension_repository` must be an absolute URL. DuckDB fetches extensions from a worker, and a relative path fails with "Invalid URL". A missing file shows up as a signature error, because the dev server answers with index.html.
 - DuckDB-WASM doesn't load ICU, so `strftime` on a `TIMESTAMPTZ` fails in the browser. Publish `DATE` or `TIMESTAMP`.
 - `BIGINT` columns arrive in JS as `bigint`, and `n / 1e6` then throws. `useRows` converts them to numbers. Anything reading Arrow directly must do the same, or cast to `INT`/`DOUBLE` in SQL.
 
@@ -36,6 +38,7 @@ Every one of these cost time in the first session.
 - `DeckJsonMap` gives `GeoJsonLayer` binary data. A click or hover reports `info.index` and `info.object` is null. `AreaMap` keeps the Arrow table and looks the row up by index.
 - An Arrow list column (`[r, g, b]`) reaches deck as a vector and draws black. Select separate `r, g, b, a` integer columns (`palette.ts` `colorColumns`) and use `'@@=[properties.r, properties.g, properties.b, properties.a]'`.
 - The built-in `colorScale` only takes d3 scheme names, so it can't use our validated palette. Colors are computed in SQL.
+- Don't write hex colors in chapters. Import the roles from `palette.ts` (`SERIES`, `INK`, `SURFACE`, `LINE`, …), which switch to the dark set when the OS asks for dark mode. A literal `#0b0b0b` disappears on the dark background.
 
 ### Mosaic / vgplot
 
@@ -50,10 +53,11 @@ Every one of these cost time in the first session.
 - Before any claim like "this map splits the neighborhood", count homes, not lots. The school maps looked like a split until the one "lot" in Mason Crest turned out to be outlot A with no house.
 - `boundary.geojson` is hand-drawn and loose, so clipping districts to it produces slivers. `district_piece` keeps only pieces that hold at least one lot.
 - ArcGIS `/query` with a long `IN (...)` list returns 404 over GET. `fetch.py` POSTs.
+- Contacts (`district_contact`, `county_contact` in `patch.sql`) are typed by hand from the page in `source_url`. Assertions compare supervisor name and phone, polling place, and school phones with the county layers, so a refetch after an election fails the build. The School Board member and the countywide numbers have no layer to check against; re-check them by hand and bump `checked_on`.
 - Some county district and filing polygons are invalid (self-intersecting). `derive.sql` wraps them in `ST_MakeValid` before `ST_Intersection` and `ST_Intersects`.
 
 ### Browser testing with agent-browser
 
-- `agent-browser console` keeps messages from before a reload. Run `agent-browser close --all` for a clean read.
+- `agent-browser console` keeps messages from before a reload. Close the session for a clean read. `close --all` also closes every other agent's session, so use `agent-browser --session <name> close`.
 - `click canvas` doesn't reach deck's picking. Use `mouse move x y`, `mouse down`, `mouse up`.
 - `python -m http.server` doesn't support HTTP Range, and the app needs it to read the database. Use `vite preview` or Caddy.

@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {AreaMap, type MapLayer} from '../AreaMap';
 import {Chart} from '../Chart';
 import {useRows} from '../data';
-import {CONTEXT, SERIES, colorColumns} from '../palette';
+import {CONTEXT, OTHER, SERIES, STREAM, colorColumns} from '../palette';
 import {Chapter, Legend, Stat} from '../ui';
 
 type Filing = {filing_type: string; title: string; status: string; submitted: string | null; url: string | null};
@@ -20,7 +20,7 @@ export function Record() {
     () => [
       {id: 'lots', type: 'fill', sql: `SELECT ${colorColumns('0', [CONTEXT], 120)}, geom FROM parcel`},
       {id: 'rpa', type: 'fill', sql: `SELECT ${colorColumns('0', [WATER], 110)}, name, geom FROM water WHERE kind IN ('rpa', 'floodplain')`, tooltip: (r) => `Resource Protection Area${r.name ? ` (${r.name})` : ''}`},
-      {id: 'streams', type: 'line', color: '#1c5cab', width: 1.5, sql: `SELECT geom FROM water WHERE kind = 'stream'`},
+      {id: 'streams', type: 'line', color: STREAM, width: 1.5, sql: `SELECT geom FROM water WHERE kind = 'stream'`},
       {id: 'filings', type: 'line', color: SERIES[1], width: 2, sql: `SELECT geom FROM filing WHERE in_neighborhood`},
     ],
     [],
@@ -58,7 +58,7 @@ export function Record() {
                   insetLeft: 0.5, insetRight: 0.5, tip: true,
                 }),
                 vg.colorDomain(['Chanel Road', 'Elsewhere']),
-                vg.colorRange([SERIES[1], '#c9c8c2']),
+                vg.colorRange([SERIES[1], OTHER]),
                 vg.xTickFormat('d'), vg.style({fontSize: '13px'}), vg.xLabel(null), vg.yLabel('Filings'),
                 vg.width(390), vg.height(190),
               )
@@ -95,7 +95,7 @@ export function Record() {
             items={[
               [SERIES[1], 'Filing touching Chanel Road', true],
               [WATER, 'Resource Protection Area / floodplain'],
-              ['#1c5cab', 'Stream', true],
+              [STREAM, 'Stream', true],
             ]}
           />
         </>
