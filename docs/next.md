@@ -78,3 +78,16 @@ cutover steps below.
 - ~~Dark mode.~~ Done. `palette.ts` has a dark set, checked with the dataviz validator against the page and basemap backgrounds in both modes. The theme follows `prefers-color-scheme` when the page loads. Colors are baked into SQL, so an OS switch takes effect on the next reload.
 - ~~Remove `gis/fetch_county.py`.~~ Done.
 - ~~The FCPS boundary-review scenarios would make a strong chapter.~~ Done: "School lines" (`web/src/chapters/Schools.tsx`). The review was adopted 2026-01-22, so the chapter compares the lines before it, Scenario 4, the superintendent's proposal and the adopted lines. Follow-ups: refetch after the January 2027 follow-up studies; Scenarios 1–3 exist only as PDFs.
+
+## 4. Gas lines and the organizing toolkit
+
+Built in the second session: the Gas lines chapter (Washington Gas project map
+plus every Washington Gas VDOT permit statewide), and two research notes in
+`docs/research/`: `gas-vs-electrification.md` (costs, with sources and
+confidence) and `wgl-contractor.md` (who did the Chanel Rd job, still open).
+
+Next:
+- Ask Washington Gas's VA SAVE managers (contacts in `wgl-contractor.md`) which contractor did permit 947-157134, which addresses it served, and whether the older Chanel, Sleepy Hollow and Wyndhill mains were replaced before 2024 or are still due.
+- Survey the 64 homes: who was cut off at reconnection, what the repair cost, which appliances still burn gas. It's the biggest gap in the cost note.
+- Washington Gas's project map drops finished jobs and nobody archives it. A scheduled `just fetch wgl_activity` that keeps dated copies would build the history.
+- Toolkit: the permit data is statewide, so a "find your street" view (address search → open SAVE permits within a quarter mile, with the prep checklist) works for any Virginia neighborhood served by Washington Gas.

@@ -275,10 +275,34 @@ export function Gas() {
                 </li>
               </ul>
             </div>
-            <div className="rounded-md border-2 border-dashed p-3 text-[15px] text-muted-foreground" data-placeholder="gas-cost-research">
-              <b className="text-foreground">Coming soon: repair or go electric?</b> A comparison of what it costs to
-              fix house gas piping versus replacing gas appliances with electric ones. (Research in progress, see{' '}
-              <code>docs/research/</code>.)
+            <div>
+              <b>New pipe or electric?</b> A rough comparison for Chanel Road's job. These are estimates:
+              Washington Gas keeps the cost of each job confidential, so they come from its program-wide averages.
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>
+                  The new main and 10 service lines probably cost <b>$300,000 to $500,000</b> to build, or $31,000 to
+                  $49,000 for each home served.
+                </li>
+                <li>
+                  Customers pay back about 2.5 times the building cost over some 40 years (not adjusted for inflation), because the rate includes
+                  the company's profit, interest and taxes (<Cite href={SRC.save4}>SAVE 4 order</Cite>, staff
+                  figures). For this job that is roughly <b>$0.8 to $1.2 million</b>, shared by every Washington Gas
+                  customer in Virginia.
+                </li>
+                <li>
+                  Switching those 10 homes to a heat pump, heat pump water heater and electric stove would cost about{' '}
+                  <b>$230,000 to $360,000</b>, or $23,000 to $36,000 a home, more if the electrical panel needs an
+                  upgrade. Heating bills come out about the same as gas.
+                </li>
+                <li>
+                  So electrifying would have cost about the same as the new pipe, or less. But nothing in Virginia
+                  lets a street choose that together and share the savings. The federal tax credits for heat pumps{' '}
+                  <Cite href="https://www.irs.gov/newsroom/faqs-for-modification-of-sections-25c-25d-25e-30c-30d-45l-45w-and-179d-under-public-law-119-21-139-stat-72-july-4-2025-commonly-known-as-the-one-big-beautiful-bill-obbb">
+                    ended on December 31, 2025
+                  </Cite>
+                  , and neighbor group buys are the main discount left.
+                </li>
+              </ul>
             </div>
             <Facts
               title="Whom to call"
