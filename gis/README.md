@@ -16,6 +16,35 @@ Both scripts read `boundary.geojson` — a polygon defining the neighborhood
 boundary. Draw or edit one at [geojson.io](https://geojson.io) and save it
 here.
 
+## Catalog pipeline
+
+The map app (`../web`) reads one DuckDB file, `dist/chanelroad.duckdb`. It is
+a build artifact, rebuilt from scratch every time and never edited in place:
+
+```sh
+just fetch      # fetch.py → raw/      (the only step that hits the network)
+just catalog    # build.py → dist/chanelroad.duckdb
+```
+
+`fetch.py` saves each source as-is: map layers as GeoJSON for the boundary's
+bounding box plus a margin, and tax tables as NDJSON for every parcel in that
+area. `raw/_manifest.json` records the URL and date of each file. `build.py`
+then runs the SQL phases in `catalog/` in order:
+
+| Phase | File | Does |
+|---|---|---|
+| load | `build.py` | `raw/*` → `raw_*` tables; manifest → `source` |
+| patch | `patch.sql` | Hand-written meanings: zoning codes, who draws each district |
+| unpack | `unpack.sql` | `raw_*` → clean tables (`parcel`, `district`, `filing`, …) |
+| derive | `derive.sql` | Spatial joins between layers (`lot`, `parcel_district`, `district_piece`, …) |
+| assertions | `assertions.sql` | Every query must return zero rows, or the build fails |
+| publish | `build.py` | Copy all non-`raw_` tables to the output, geometry as WKB |
+
+Geometry is published as plain WKB blobs. The browser draws WKB directly, so
+DuckDB-WASM never needs the spatial extension; every spatial join happens here
+at build time. `duckdb` is pinned to the version inside the `@sqlrooms/duckdb`
+WASM build (1.4.3) so the browser can open the file.
+
 ## Scripts
 
 ### `generate_map.py` — OSM map & GeoJSON
@@ -33,6 +62,8 @@ uv run generate_map.py
 ```
 
 ### `fetch_county.py` — Fairfax County ArcGIS layers
+
+Superseded by `fetch.py` and the catalog pipeline above.
 
 Downloads layers from Fairfax County ArcGIS REST services, clipped to the
 boundary polygon. A layer that fails to fetch is reported and skipped. Default
@@ -92,6 +123,8 @@ scripts.
    Justice HS, which match the FCPS locator. A lookalike to avoid: the
    `FCPS_Scenario_*` services owned by MGT Impact Solutions cover Fayette
    County Public Schools in Kentucky.
+
+   NOTE: [Office of Chief of Facility Services](https://www.fcps.edu/department/office-chief-facilities-services-and-capital-programs) run by [Erik Gordon](https://www.fcps.edu/staff/erik-gordon) is the office in charge of boundary analysis.
 
 5. **Scenario Explorer.** [fcpsboundaryreview.org](https://fcpsboundaryreview.org)
    is a Next.js app that calls no GIS service. Its school-level boundary GeoJSON
