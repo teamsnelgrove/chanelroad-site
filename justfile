@@ -2,7 +2,8 @@ default:
     @just --list
 
 build:
-    nix build
+    rm -rf public
+    zine release
 
 deploy: build
-    rsync -avz --delete result/ peter@zoro:/srv/html/chanelroad/
+    rsync -avz --delete public/ peter@zoro:/srv/html/chanelroad/

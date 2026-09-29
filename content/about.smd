@@ -1,19 +1,18 @@
 ---
 .title = "About",
-.date = @date("2025-01-01T00:00:00"),
-.author = "",
+.date = .date("2025-01-01T00:00:00"),
 .layout = "page.shtml",
 .draft = false,
 ---
 
-## About Chanel Road
+# About Chanel Road
 
 This site is a one-stop shop for information about the Chanel Road neighborhood and the surrounding area.
 
 The goal is to collect useful resources in one place: Fairfax County service contacts, school board information, GIS and map data, development activity, and neighborhood news.
 
 
-## GIS Data
+# GIS Data
 
 The site maintains scripts that pull geographic data from OpenStreetMap and the Fairfax County ArcGIS REST API. These scripts generate map layers covering streets, buildings, parcels, zoning, floodplains, and active development projects within the neighborhood boundary.
 
@@ -25,6 +24,6 @@ Source data comes from:
 - **Federal sources** -- FEMA flood zones, Census TIGER/Line, USGS National Map
 
 
-## Contributing
+# Contributing
 
 If you have information to add or corrections to suggest, reach out through the community channels listed on the homepage.

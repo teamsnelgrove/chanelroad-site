@@ -1,9 +1,8 @@
 ---
 .title = "News",
-.date = @date("2025-01-01T00:00:00"),
-.author = "",
+.date = .date("2025-01-01T00:00:00"),
 .layout = "news.shtml",
-.alternatives = [{
+.alternatives = [.{
     .name = "rss",
     .layout = "news.xml",
     .output = "index.xml",

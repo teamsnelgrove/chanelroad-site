@@ -1,7 +1,6 @@
 ---
 .title = "Homepage",
-.date = @date("2025-01-01T00:00:00"),
-.author = "",
+.date = .date("2025-01-01T00:00:00"),
 .layout = "index.shtml",
 .draft = false,
 ---
@@ -9,7 +8,7 @@
 Your one-stop resource for neighborhood information, county services, and community data.
 
 
-## Fairfax County Services
+# Fairfax County Services
 
 - **Non-Emergency Police:** 703-691-2131
 - **Animal Control:** 703-830-1100
@@ -24,7 +23,7 @@ Your one-stop resource for neighborhood information, county services, and commun
 County website: [fairfaxcounty.gov](https://www.fairfaxcounty.gov)
 
 
-## Schools
+# Schools
 
 - **Fairfax County Public Schools (FCPS):** [fcps.edu](https://www.fcps.edu) | 571-423-1000
 - **School Board:** [fcps.edu/school-board](https://www.fcps.edu/school-board)
@@ -32,14 +31,14 @@ County website: [fairfaxcounty.gov](https://www.fairfaxcounty.gov)
 - **Bus Route Information:** [fcps.edu/resources/transportation](https://www.fcps.edu/resources/transportation)
 
 
-## Board of Supervisors
+# Board of Supervisors
 
 Fairfax County Board of Supervisors: [fairfaxcounty.gov/boardofsupervisors](https://www.fairfaxcounty.gov/boardofsupervisors)
 
 Meeting agendas and recordings are published online. Contact your district supervisor for local concerns.
 
 
-## GIS & Map Data
+# GIS & Map Data
 
 Neighborhood boundary data and map layers are maintained in the site's GIS scripts. Available layers include:
 
@@ -56,7 +55,7 @@ Explore Fairfax County GIS data:
 - [Interactive Map Viewer (Jade)](https://www.fairfaxcounty.gov/maps/)
 
 
-## Community Links
+# Community Links
 
 - **Fairfax County Parks:** [fairfaxcounty.gov/parks](https://www.fairfaxcounty.gov/parks)
 - **Fairfax County Library:** [fairfaxcounty.gov/library](https://www.fairfaxcounty.gov/library)
